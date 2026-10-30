@@ -15,18 +15,18 @@ public:
     void paint (juce::Graphics& g) override
     {
         const auto area = getLocalBounds().toFloat();
-        g.setColour (juce::Colour (0xff140a08));
+        g.setColour (rack::readoutBg);
         g.fillRoundedRectangle (area, 3.0f);
 
         g.setFont (rack::label (8.5f, false));
         for (float f : { 20.f, 50.f, 100.f, 200.f, 500.f, 1000.f, 2000.f, 5000.f, 10000.f, 20000.f })
         {
             const float x = freqToX (f);
-            g.setColour (rack::ledAmber.withAlpha (0.12f));
+            g.setColour (rack::readoutFg.withAlpha (0.12f));
             g.drawVerticalLine ((int) x, 0.0f, area.getHeight());
             if (f != 20.f && f != 20000.f)
             {
-                g.setColour (rack::ledAmber.withAlpha (0.45f));
+                g.setColour (rack::readoutFg.withAlpha (0.45f));
                 g.drawText (f >= 1000.f ? juce::String ((int) (f / 1000.f)) + "k" : juce::String ((int) f),
                             (int) x + 2, getHeight() - 12, 30, 10, juce::Justification::left);
             }
@@ -34,11 +34,11 @@ public:
         for (float db = -12.0f; db <= 12.0f; db += 6.0f)
         {
             const float y = dbToY (db);
-            g.setColour (rack::ledAmber.withAlpha (db == 0.0f ? 0.35f : 0.12f));
+            g.setColour (rack::readoutFg.withAlpha (db == 0.0f ? 0.35f : 0.12f));
             g.drawHorizontalLine ((int) y, 0.0f, area.getWidth());
             if (db != 0.0f)
             {
-                g.setColour (rack::ledAmber.withAlpha (0.45f));
+                g.setColour (rack::readoutFg.withAlpha (0.45f));
                 g.drawText ((db > 0 ? "+" : "") + juce::String ((int) db), 3, (int) y - 10, 24, 10, juce::Justification::left);
             }
         }
@@ -74,9 +74,9 @@ public:
             const float y = dbToY ((float) total[(size_t) x]);
             if (x == 0) sum.startNewSubPath (0.0f, y); else sum.lineTo ((float) x, y);
         }
-        g.setColour (rack::ledAmber.withAlpha (0.25f));
+        g.setColour (rack::readoutFg.withAlpha (0.25f));
         g.strokePath (sum, juce::PathStrokeType (4.0f));
-        g.setColour (rack::ledAmber);
+        g.setColour (rack::readoutFg);
         g.strokePath (sum, juce::PathStrokeType (1.6f));
         g.restoreState();
 

@@ -30,18 +30,18 @@ public:
         const auto freqs = crossovers();
         const int w = getWidth();
 
-        g.setColour (juce::Colour (0xff140a08));
+        g.setColour (rack::readoutBg);
         g.fillRoundedRectangle (area, 3.0f);
 
         g.setFont (rack::label (8.5f, false));
         for (float f : { 20.f, 50.f, 100.f, 200.f, 500.f, 1000.f, 2000.f, 5000.f, 10000.f, 20000.f })
         {
             const float x = freqToX (f);
-            g.setColour (rack::ledAmber.withAlpha (0.12f));
+            g.setColour (rack::readoutFg.withAlpha (0.12f));
             g.drawVerticalLine ((int) x, 0.0f, area.getHeight());
             if (f != 20.f && f != 20000.f)
             {
-                g.setColour (rack::ledAmber.withAlpha (0.45f));
+                g.setColour (rack::readoutFg.withAlpha (0.45f));
                 g.drawText (f >= 1000.f ? juce::String ((int) (f / 1000.f)) + "k" : juce::String ((int) f),
                             (int) x + 2, getHeight() - 12, 30, 10, juce::Justification::left);
             }
@@ -84,13 +84,13 @@ public:
         for (int i = 0; i < RackMultiCompressorProcessor::numCrossovers; ++i)
         {
             const float x = freqToX (freqs[(size_t) i]);
-            g.setColour (rack::ledAmber.withAlpha (i == dragged ? 1.0f : 0.7f));
+            g.setColour (rack::readoutFg.withAlpha (i == dragged ? 1.0f : 0.7f));
             g.drawVerticalLine ((int) x, 0.0f, area.getHeight());
 
             const auto handle = juce::Rectangle<float> (16.0f, 16.0f).withCentre ({ x, area.getHeight() - 24.0f });
             g.setColour (juce::Colours::black.withAlpha (0.7f));
             g.fillEllipse (handle.expanded (1.5f));
-            g.setColour (rack::ledAmber);
+            g.setColour (rack::readoutFg);
             g.fillEllipse (handle);
             g.setColour (juce::Colours::black);
             g.setFont (rack::label (9.0f));
