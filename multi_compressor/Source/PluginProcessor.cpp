@@ -227,8 +227,8 @@ void RackMultiCompressorProcessor::processBlock (juce::AudioBuffer<float>& buffe
     }
 
     for (size_t b = 0; b < (size_t) numBands; ++b)
-        bandReductionDb[b].store (maxReduction[b]);
-    rack::updateLevelMeter (outputLevel, peak);
+        rack::meterMax (bandReductionDb[b], maxReduction[b]);
+    rack::meterMax (outputLevel, peak);
 }
 
 juce::AudioProcessorEditor* RackMultiCompressorProcessor::createEditor() { return new RackMultiCompressorEditor (*this); }

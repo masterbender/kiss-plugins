@@ -149,8 +149,8 @@ void RackCompressorProcessor::processBlock (juce::AudioBuffer<float>& buffer, ju
         }
     }
 
-    gainReductionDb.store (maxReduction);
-    rack::updateLevelMeter (outputLevel, peak);
+    rack::meterMax (gainReductionDb, maxReduction);
+    rack::meterMax (outputLevel, peak);
 }
 
 juce::AudioProcessorEditor* RackCompressorProcessor::createEditor() { return new RackCompressorEditor (*this); }

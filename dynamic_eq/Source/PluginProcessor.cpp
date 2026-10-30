@@ -191,7 +191,7 @@ void RackDynamicEQProcessor::processBlock (juce::AudioBuffer<float>& buffer, juc
         }
     }
 
-    rack::updateLevelMeter (outputLevel, peak);
+    rack::meterMax (outputLevel, peak);
 }
 
 juce::AudioProcessorEditor* RackDynamicEQProcessor::createEditor() { return new RackDynamicEQEditor (*this); }

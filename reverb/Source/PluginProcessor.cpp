@@ -282,7 +282,7 @@ void RackReverbProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::
         }
     }
 
-    rack::updateLevelMeter (outputLevel, peak);
+    rack::meterMax (outputLevel, peak);
 }
 
 juce::AudioProcessorEditor* RackReverbProcessor::createEditor() { return new RackReverbEditor (*this); }

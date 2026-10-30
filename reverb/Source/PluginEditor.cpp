@@ -21,7 +21,7 @@ RackReverbEditor::RackReverbEditor (RackReverbProcessor& p)
     freezeButton = &addSwitch ("freeze", "REVERB", "FREEZE");
     addSwitch ("drykill", "DRY", "KILL");
 
-    addMeter ("OUT", MeterKind::level, 48.0f, [this] { return proc.outputLevel.load(); });
+    addMeter ("OUT", MeterKind::level, 48.0f, [this] { return rack::meterTake (proc.outputLevel); });
 
     finishSetup();
 }

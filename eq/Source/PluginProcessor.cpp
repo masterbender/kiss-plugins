@@ -154,7 +154,7 @@ void RackEQProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::Midi
     for (int ch = 0; ch < numCh; ++ch)
         peak = juce::jmax (peak, buffer.getMagnitude (ch, 0, numSamples));
 
-    rack::updateLevelMeter (outputLevel, peak);
+    rack::meterMax (outputLevel, peak);
 }
 
 juce::AudioProcessorEditor* RackEQProcessor::createEditor() { return new RackEQEditor (*this); }

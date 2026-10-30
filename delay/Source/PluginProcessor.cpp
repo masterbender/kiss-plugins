@@ -189,7 +189,7 @@ void RackDelayProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::M
         if (++writePos >= size) writePos = 0;
     }
 
-    rack::updateLevelMeter (outputLevel, peak);
+    rack::meterMax (outputLevel, peak);
 }
 
 juce::AudioProcessorEditor* RackDelayProcessor::createEditor() { return new RackDelayEditor (*this); }

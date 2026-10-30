@@ -53,7 +53,7 @@ RackDynamicEQEditor::RackDynamicEQEditor (RackDynamicEQProcessor& p)
 
     addCell ("out", -1, false, [] (float v) { return formatDb (v, true); });
 
-    addMeter ("OUT", MeterKind::level, 48.0f, [this] { return proc.outputLevel.load(); });
+    addMeter ("OUT", MeterKind::level, 48.0f, [this] { return rack::meterTake (proc.outputLevel); });
 
     finishSetup();
 }

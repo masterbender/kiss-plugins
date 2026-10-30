@@ -36,7 +36,7 @@ public:
     static float autoMakeupDb (float thresholdDb, float ratio);
 
     juce::AudioProcessorValueTreeState apvts;
-    std::atomic<float> gainReductionDb { 0.0f };   // max reduction in the last block, positive dB (for the GUI)
+    std::atomic<float> gainReductionDb { 0.0f };   // max reduction since the GUI last read it, positive dB (see rack::meterTake)
     std::atomic<float> outputLevel { 0.0f };
 
 private:

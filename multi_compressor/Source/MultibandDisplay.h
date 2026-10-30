@@ -13,13 +13,10 @@ public:
     }
 
     // called by the editor at 30 Hz
-    void refresh()
+    void refresh (const std::array<float, RackMultiCompressorProcessor::numBands>& reductionDb)
     {
         for (size_t b = 0; b < (size_t) RackMultiCompressorProcessor::numBands; ++b)
-        {
-            const float v = proc.bandReductionDb[b].load();
-            grShown[b] = v >= grShown[b] ? v : grShown[b] * 0.85f;
-        }
+            grShown[b] = reductionDb[b] >= grShown[b] ? reductionDb[b] : grShown[b] * 0.85f;
         repaint();
     }
 

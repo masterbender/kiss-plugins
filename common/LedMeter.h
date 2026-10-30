@@ -2,7 +2,7 @@
 #include "RackLookAndFeel.h"
 
 // Shared LED meter: 32 segments over the given dB span, with a dB scale drawn beside the bar.
-// Identical copy lives in every plugin's Source/ folder - keep them in sync.
+// Level meters read dBFS (sample peak, 0 dB = digital full scale); gain-reduction meters read dB of reduction.
 namespace rack
 {
     constexpr int kMeterSegs = 32;
@@ -40,6 +40,10 @@ namespace rack
             g.setColour (on ? col : juce::Colour (0xff2a2a2e));
             g.fillRect (r);
         }
+
+        g.setColour (ink.withAlpha (0.7f));
+        g.setFont (label (8.0f, false));
+        g.drawText (isGr ? "dB" : "dBFS", bar.getX() - 12, bar.getBottom() + 3, bar.getWidth() + 24, 10, juce::Justification::centred);
 
         // dB scale: minor tick every 6 dB, labelled every 12 dB (level) / 6 dB (gain reduction)
         const int tickEvery = 6, labelEvery = isGr ? 6 : 12;

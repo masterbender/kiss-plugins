@@ -1,7 +1,7 @@
 #pragma once
 #include <juce_audio_processors/juce_audio_processors.h>
 
-// Bits every Rack processor needs: bypass parameter + bypass pass-through, and the output level meter ballistics.
+// Bits every Rack processor needs: bypass parameter + bypass pass-through, and the peak hand-over to the GUI meters.
 namespace rack
 {
     inline void addBypassParameter (juce::AudioProcessorValueTreeState::ParameterLayout& layout)
@@ -9,12 +9,16 @@ namespace rack
         layout.add (std::make_unique<juce::AudioParameterBool> (juce::ParameterID { "bypass", 1 }, "Bypass", false));
     }
 
-    // fast attack, slow release; the editor reads the stored linear peak for its LED meter
-    inline void updateLevelMeter (std::atomic<float>& level, float peak)
+    // Meter values travel to the GUI as "highest value since the GUI last looked": the audio thread keeps the maximum,
+    // the editor takes (and clears) it at its refresh rate and applies the time-based ballistics itself. That keeps
+    // short peaks visible and the meter behaviour independent of the host's buffer size.
+    inline void meterMax (std::atomic<float>& value, float v)
     {
-        const float prev = level.load();
-        level.store (peak > prev ? peak : prev * 0.85f);
+        float cur = value.load();
+        while (v > cur && ! value.compare_exchange_weak (cur, v)) {}
     }
+
+    inline float meterTake (std::atomic<float>& value) { return value.exchange (0.0f); }
 
     // When bypassed the buffer is left untouched (input passes through) and the meter keeps following it.
     // Returns true if the caller should skip processing.
@@ -24,7 +28,7 @@ namespace rack
         if (bypassParam->load() <= 0.5f)
             return false;
 
-        updateLevelMeter (level, buffer.getMagnitude (0, buffer.getNumSamples()));
+        meterMax (level, buffer.getMagnitude (0, buffer.getNumSamples()));
         return true;
     }
 }

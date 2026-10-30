@@ -28,8 +28,8 @@ RackCompressorEditor::RackCompressorEditor (RackCompressorProcessor& p)
     autoButton = &addSwitch ("auto", "AUTO", "GAIN");
     addSwitch ("schpf", "SC", "HPF");
 
-    addMeter ("GR", MeterKind::gainReduction, 24.0f, [this] { return proc.gainReductionDb.load(); });
-    addMeter ("OUT", MeterKind::level, 48.0f, [this] { return proc.outputLevel.load(); });
+    addMeter ("GR", MeterKind::gainReduction, 24.0f, [this] { return rack::meterTake (proc.gainReductionDb); });
+    addMeter ("OUT", MeterKind::level, 48.0f, [this] { return rack::meterTake (proc.outputLevel); });
 
     finishSetup();
 }

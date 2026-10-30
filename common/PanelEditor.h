@@ -28,6 +28,9 @@ namespace rack
         static constexpr int kKnobSize = 74, kKnobY = 46;
         static constexpr int kReadoutY = 124, kLabelY = 142;
         static constexpr int kMeterPitch = 46;
+        static constexpr float kMeterFloorDb = -60.0f;
+        static constexpr float kLevelFallDbPerSec = 20.0f;   // output level (dBFS sample peak)
+        static constexpr float kGrFallDbPerSec = 60.0f;      // gain reduction
 
         PanelEditor (juce::AudioProcessor& p, juce::AudioProcessorValueTreeState& state, PanelConfig c)
             : AudioProcessorEditor (&p), apvts (state), cfg (std::move (c))
@@ -101,7 +104,7 @@ namespace rack
         // reduction (0..span) and get their own release ballistics. Meters are laid out right to left.
         void addMeter (const juce::String& title, MeterKind kind, float span, std::function<float()> source)
         {
-            meters.push_back ({ title, kind, span, std::move (source), 0.0f });
+            meters.push_back ({ title, kind, span, std::move (source), kind == MeterKind::level ? kMeterFloorDb : 0.0f });
         }
 
         // Call at the end of the derived constructor, once all controls are described.
@@ -191,8 +194,7 @@ namespace rack
             for (size_t i = 0; i < meters.size(); ++i)
             {
                 const auto& m = meters[i];
-                const float value = m.kind == MeterKind::level ? juce::Decibels::gainToDecibels (m.smoothed, -60.0f) : m.smoothed;
-                drawLedMeter (g, meterBar (i), m.title, m.kind, value, m.span);
+                drawLedMeter (g, meterBar (i), m.title, m.kind, m.smoothed, m.span);
             }
         }
 
@@ -219,7 +221,7 @@ namespace rack
             MeterKind kind;
             float span;
             std::function<float()> source;
-            float smoothed;
+            float smoothed;   // dB: level meters -60..0 dBFS, gain-reduction meters 0..span dB
         };
 
         juce::Rectangle<int> meterBar (size_t i) const
@@ -272,10 +274,19 @@ namespace rack
 
         void timerCallback() override
         {
+            // Meters in dB: instant attack, fixed fall rate (dB per second), independent of host buffer size.
+            // Sources return the highest value since the previous tick (see rack::meterTake).
+            const double now = juce::Time::getMillisecondCounterHiRes();
+            const float dt = juce::jlimit (0.0f, 0.25f, (float) (now - lastTickMs) * 0.001f);
+            lastTickMs = now;
+
             for (auto& m : meters)
             {
+                const bool isLevel = m.kind == MeterKind::level;
                 const float v = m.source();
-                m.smoothed = m.kind == MeterKind::gainReduction && v <= m.smoothed ? m.smoothed * 0.85f : v;
+                const float target = isLevel ? juce::Decibels::gainToDecibels (v, kMeterFloorDb) : v;
+                const float fall = (isLevel ? kLevelFallDbPerSec : kGrFallDbPerSec) * dt;
+                m.smoothed = target >= m.smoothed ? target : juce::jmax (target, m.smoothed - fall);
             }
 
             for (auto& k : knobs)
@@ -300,6 +311,7 @@ namespace rack
         std::vector<std::unique_ptr<Knob>> knobs;
         std::vector<std::unique_ptr<Switch>> switches;
         std::vector<Meter> meters;
+        double lastTickMs = juce::Time::getMillisecondCounterHiRes();
         juce::ToggleButton bypassButton;
         std::unique_ptr<juce::AudioProcessorValueTreeState::ButtonAttachment> bypassAttach;
 

@@ -23,7 +23,7 @@ common/               header-only code shared by all plugins (target RackCommon)
   RackLookAndFeel.h     knobs, buttons, bypass switch, colours
   PanelEditor.h         base editor: faceplate, brand block, knob row + LED readouts, switches, meters, bypass
   LedMeter.h            32-segment LED meter with dB scale
-  RackProcessor.h       bypass parameter / pass-through and meter ballistics for processors
+  RackProcessor.h       bypass parameter / pass-through and peak hand-over to the meters for processors
   Format.h              readout formatting (Hz, ms, dB, %)
   Dynamics.h            soft-knee gain computer and gain-reduction ballistics (compressors, dynamic EQ)
   Biquad.h              RBJ biquads (EQs, multiband crossovers, dynamic EQ detectors)
@@ -43,7 +43,7 @@ finishSetup();
 
 A processor adds `rack::addBypassParameter (layout)` to its layout, and at the top of `processBlock` does
 `if (rack::processBypassed (bypassParam, buffer, outputLevel)) return;` and ends with
-`rack::updateLevelMeter (outputLevel, peak)`.
+`rack::meterMax (outputLevel, peak)`.
 
 ## Build and run
 
@@ -65,11 +65,14 @@ In the standalone app, open **Options** to pick audio devices and use headphones
 
 ## LED meters
 
-Every plugin has an LED output meter (the compressor also has a gain-reduction meter), drawn by
-`rack::drawLedMeter` in `common/LedMeter.h`:
+Every plugin has an LED output meter (the compressor also has a gain-reduction meter, the multiband one per band),
+drawn by `rack::drawLedMeter` in `common/LedMeter.h`:
 
-- **32 segments** per meter, the same resolution everywhere.
-- **Logarithmic dB scale** next to the bar: output meters span -48..0 dB (1.5 dB per LED) with a tick every 6 dB
-  and labels every 12 dB; the gain-reduction meter spans 0..24 dB (0.75 dB per LED) with labels every 6 dB.
+- **Unit: dBFS**, sample peak (0 dB = digital full scale, the same reference as the host's meters; inter-sample
+  peaks are not shown). Gain-reduction meters show dB of reduction.
+- **32 segments** per meter. Output meters span -48..0 dBFS (1.5 dB per LED) with a tick every 6 dB and labels every
+  12 dB; gain-reduction meters span 0..24 dB (0.75 dB per LED) with labels every 6 dB.
 - Colours: green / amber (above -18 dB) / red (above -6 dB) for level; yellow / amber / red for gain reduction.
-- Ballistics: fast attack, slow release.
+- Ballistics are time-based and independent of the host's buffer size: instant attack, then a fixed fall rate
+  (20 dB/s for level, 60 dB/s for gain reduction). The audio thread hands the GUI the highest value since the last
+  display refresh (`rack::meterMax` / `rack::meterTake`), so short peaks are never missed.

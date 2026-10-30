@@ -51,8 +51,8 @@ RackMultiCompressorEditor::RackMultiCompressorEditor (RackMultiCompressorProcess
     addCell ("out",  [] (float v) { return formatDb (v, true); });
 
     for (int b = 0; b < Proc::numBands; ++b)
-        addMeter (bandMeterTitles[b], MeterKind::gainReduction, 24.0f, [this, b] { return proc.bandReductionDb[(size_t) b].load(); });
-    addMeter ("OUT", MeterKind::level, 48.0f, [this] { return proc.outputLevel.load(); });
+        addMeter (bandMeterTitles[b], MeterKind::gainReduction, 24.0f, [this, b] { return bandGr[(size_t) b] = rack::meterTake (proc.bandReductionDb[(size_t) b]); });
+    addMeter ("OUT", MeterKind::level, 48.0f, [this] { return rack::meterTake (proc.outputLevel); });
 
     finishSetup();
 }
@@ -84,7 +84,7 @@ void RackMultiCompressorEditor::update()
         for (int k = 0; k < kCols; ++k)
             cells[(size_t) (b * kCols + k)]->slider.setAlpha (bandActive (b) ? 1.0f : 0.4f);
 
-    display.refresh();
+    display.refresh (bandGr);
     repaint (controlsLeft(), kRowsY - 4, controlsRight() - controlsLeft(), getHeight() - kRowsY);
 }
 

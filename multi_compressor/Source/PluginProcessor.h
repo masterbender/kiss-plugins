@@ -44,7 +44,7 @@ public:
     static std::array<float, numCrossovers> orderedCrossovers (std::array<float, numCrossovers> f, double sampleRate);
 
     juce::AudioProcessorValueTreeState apvts;
-    std::array<std::atomic<float>, numBands> bandReductionDb;   // max reduction in the last block, positive dB (GUI)
+    std::array<std::atomic<float>, numBands> bandReductionDb;   // max reduction since the GUI last read it, positive dB (see rack::meterTake)
     std::atomic<float> outputLevel { 0.0f };
     std::atomic<double> sampleRateForGui { 44100.0 };
 

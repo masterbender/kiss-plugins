@@ -51,7 +51,7 @@ RackEQEditor::RackEQEditor (RackEQProcessor& p)
     addAndMakeVisible (outKnob.slider);
     outKnob.attach = std::make_unique<juce::AudioProcessorValueTreeState::SliderAttachment> (proc.apvts, "out", outKnob.slider);
 
-    addMeter ("OUT", rack::MeterKind::level, 48.0f, [this] { return proc.outputLevel.load(); });
+    addMeter ("OUT", rack::MeterKind::level, 48.0f, [this] { return rack::meterTake (proc.outputLevel); });
 
     finishSetup();
 }

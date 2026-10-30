@@ -35,6 +35,7 @@ private:
     RackMultiCompressorProcessor& proc;
     MultibandDisplay display;
     std::array<BandUi, RackMultiCompressorProcessor::numBands> bandUi;
+    std::array<float, RackMultiCompressorProcessor::numBands> bandGr {};   // gain reduction taken by the meters this tick
     std::vector<std::unique_ptr<Cell>> cells;   // 4 band rows of 5, then the global row of 5
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (RackMultiCompressorEditor)
