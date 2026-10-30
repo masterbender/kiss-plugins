@@ -21,10 +21,11 @@ public:
         g.setFont (rack::label (8.5f, false));
         for (float f : { 20.f, 50.f, 100.f, 200.f, 500.f, 1000.f, 2000.f, 5000.f, 10000.f, 20000.f })
         {
+            if (f > maxF()) break;
             const float x = freqToX (f);
             g.setColour (rack::ledAmber.withAlpha (0.12f));
             g.drawVerticalLine ((int) x, 0.0f, area.getHeight());
-            if (f != 20.f && f != 20000.f)
+            if (f != 20.f && f != 20000.f && f < maxF() * 0.97f)
             {
                 g.setColour (rack::ledAmber.withAlpha (0.45f));
                 g.drawText (f >= 1000.f ? juce::String ((int) (f / 1000.f)) + "k" : juce::String ((int) f),
@@ -45,8 +46,6 @@ public:
 
         const double sr = proc.sampleRateForGui.load();
         const int w = getWidth();
-        // above Nyquist the filters only have mirror images: stop the curves there
-        const int wEnd = juce::jmin (w, (int) freqToX ((float) juce::jmin ((double) maxF, sr * 0.5)));
         std::vector<double> total ((size_t) w + 1, 0.0);
 
         for (int b = 0; b < RackEQProcessor::numBands; ++b)
@@ -55,20 +54,20 @@ public:
             const auto c = coeffsFor (b, sr);
             juce::Path p;
             p.startNewSubPath (0.0f, dbToY (0.0f));
-            for (int x = 0; x <= wEnd; ++x)
+            for (int x = 0; x <= w; ++x)
             {
                 const double db = c.magnitudeDb (xToFreq ((float) x), sr);
                 total[(size_t) x] += db;
                 p.lineTo ((float) x, dbToY ((float) db));
             }
-            p.lineTo ((float) wEnd, dbToY (0.0f));
+            p.lineTo ((float) w, dbToY (0.0f));
             p.closeSubPath();
             g.setColour (rack::bandColours[b].withAlpha (0.13f));
             g.fillPath (p);
         }
 
         juce::Path sum;
-        for (int x = 0; x <= wEnd; ++x)
+        for (int x = 0; x <= w; ++x)
         {
             const float y = dbToY ((float) total[(size_t) x]);
             if (x == 0) sum.startNewSubPath (0.0f, y); else sum.lineTo ((float) x, y);
@@ -79,13 +78,6 @@ public:
         g.strokePath (sum, juce::PathStrokeType (4.0f));
         g.setColour (rack::ledAmber);
         g.strokePath (sum, juce::PathStrokeType (1.6f));
-        if (wEnd < w)
-        {
-            g.setColour (juce::Colours::black.withAlpha (0.45f));
-            g.fillRect (wEnd, 0, w - wEnd, getHeight());
-            g.setColour (rack::ledAmber.withAlpha (0.45f));
-            g.drawVerticalLine (wEnd, 0.0f, area.getHeight());
-        }
         g.restoreState();
 
         // nodes
@@ -159,10 +151,13 @@ public:
     }
 
 private:
-    static constexpr float minF = 20.0f, maxF = 20000.0f, rangeDb = 18.0f;
+    static constexpr float minF = 20.0f, maxFreq = 20000.0f, rangeDb = 18.0f;
 
-    float freqToX (float f) const { return (float) getWidth() * std::log (f / minF) / std::log (maxF / minF); }
-    float xToFreq (float x) const { return minF * std::pow (maxF / minF, juce::jlimit (0.0f, 1.0f, x / (float) getWidth())); }
+    // the axis ends at Nyquist when the host runs below 40 kHz, so no width is wasted on frequencies the filters cannot have
+    float maxF() const { return (float) juce::jmin ((double) maxFreq, proc.sampleRateForGui.load() * 0.5); }
+
+    float freqToX (float f) const { return (float) getWidth() * std::log (f / minF) / std::log (maxF() / minF); }
+    float xToFreq (float x) const { return minF * std::pow (maxF() / minF, juce::jlimit (0.0f, 1.0f, x / (float) getWidth())); }
     float dbToY (float db) const { return juce::jmap (db, rangeDb, -rangeDb, 4.0f, (float) getHeight() - 4.0f); }
     float yToDb (float y) const { return juce::jmap (y, 4.0f, (float) getHeight() - 4.0f, rangeDb, -rangeDb); }
 
@@ -184,7 +179,7 @@ private:
     juce::Point<float> nodeCentre (int b) const
     {
         const float db = eq::usesGain (typeOf (b)) ? raw (b, "gain") : 0.0f;
-        return { freqToX (raw (b, "freq")), dbToY (db) };
+        return { juce::jmin (freqToX (raw (b, "freq")), (float) getWidth()), dbToY (db) };
     }
 
     int nodeAt (juce::Point<float> pos, float radius) const
