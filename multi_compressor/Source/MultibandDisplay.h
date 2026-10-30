@@ -29,6 +29,7 @@ public:
         const double sr = proc.sampleRateForGui.load();
         const auto freqs = crossovers();
         const int w = getWidth();
+        const int wEnd = juce::jmin (w, (int) freqToX ((float) juce::jmin ((double) maxF, sr * 0.5)));   // mirror images above Nyquist
 
         g.setColour (juce::Colour (0xff140a08));
         g.fillRoundedRectangle (area, 3.0f);
@@ -36,11 +37,10 @@ public:
         g.setFont (rack::label (8.5f, false));
         for (float f : { 20.f, 50.f, 100.f, 200.f, 500.f, 1000.f, 2000.f, 5000.f, 10000.f, 20000.f })
         {
-            if (f > maxF()) break;
             const float x = freqToX (f);
             g.setColour (rack::ledAmber.withAlpha (0.12f));
             g.drawVerticalLine ((int) x, 0.0f, area.getHeight());
-            if (f != 20.f && f != 20000.f && f < maxF() * 0.97f)
+            if (f != 20.f && f != 20000.f)
             {
                 g.setColour (rack::ledAmber.withAlpha (0.45f));
                 g.drawText (f >= 1000.f ? juce::String ((int) (f / 1000.f)) + "k" : juce::String ((int) f),
@@ -56,10 +56,10 @@ public:
         {
             juce::Path p;
             p.startNewSubPath (0.0f, dbToY (minDb));
-            for (int x = 0; x <= w; ++x)
+            for (int x = 0; x <= wEnd; ++x)
                 p.lineTo ((float) x, dbToY ((float) bandResponseDb (b, xToFreq ((float) x), sr, freqs)));
             const auto outline = p;
-            p.lineTo ((float) w, dbToY (minDb));
+            p.lineTo ((float) wEnd, dbToY (minDb));
             p.closeSubPath();
 
             const auto col = rack::bandColours[b];
@@ -98,6 +98,11 @@ public:
             g.drawText (juce::String (i + 1), handle.toNearestInt(), juce::Justification::centred);
         }
 
+        if (wEnd < w)
+        {
+            g.setColour (juce::Colours::black.withAlpha (0.45f));
+            g.fillRect (wEnd, 0, w - wEnd, getHeight());
+        }
         g.restoreState();
     }
 
@@ -122,7 +127,7 @@ public:
         const auto f = crossovers();
         const float gap = 1.3f;
         const float lo = dragged == 0 ? 30.0f : f[(size_t) dragged - 1] * gap;
-        const float hi = dragged == RackMultiCompressorProcessor::numCrossovers - 1 ? juce::jmin (16000.0f, maxF()) : f[(size_t) dragged + 1] / gap;
+        const float hi = dragged == RackMultiCompressorProcessor::numCrossovers - 1 ? 16000.0f : f[(size_t) dragged + 1] / gap;
 
         auto* p = param (dragged);
         p->setValueNotifyingHost (p->convertTo0to1 (juce::jlimit (lo, juce::jmax (lo, hi), xToFreq (e.position.x))));
@@ -146,13 +151,10 @@ public:
     }
 
 private:
-    static constexpr float minF = 20.0f, maxFreq = 20000.0f, maxDb = 6.0f, minDb = -36.0f, grSpan = 24.0f;
+    static constexpr float minF = 20.0f, maxF = 20000.0f, maxDb = 6.0f, minDb = -36.0f, grSpan = 24.0f;
 
-    // the axis ends at Nyquist when the host runs below 40 kHz, so no width is wasted on frequencies the filters cannot have
-    float maxF() const { return (float) juce::jmin ((double) maxFreq, proc.sampleRateForGui.load() * 0.5); }
-
-    float freqToX (float f) const { return (float) getWidth() * std::log (f / minF) / std::log (maxF() / minF); }
-    float xToFreq (float x) const { return minF * std::pow (maxF() / minF, juce::jlimit (0.0f, 1.0f, x / (float) getWidth())); }
+    float freqToX (float f) const { return (float) getWidth() * std::log (f / minF) / std::log (maxF / minF); }
+    float xToFreq (float x) const { return minF * std::pow (maxF / minF, juce::jlimit (0.0f, 1.0f, x / (float) getWidth())); }
     float dbToY (float db) const { return juce::jmap (juce::jlimit (minDb, maxDb, db), maxDb, minDb, 4.0f, (float) getHeight() - 16.0f); }
 
     juce::RangedAudioParameter* param (int i) const { return proc.apvts.getParameter (RackMultiCompressorProcessor::crossoverId (i)); }
