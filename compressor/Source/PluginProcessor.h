@@ -1,5 +1,6 @@
 #pragma once
 #include <RackProcessor.h>
+#include <Dynamics.h>
 #include <juce_audio_processors/juce_audio_processors.h>
 #include <array>
 #include <atomic>
@@ -43,7 +44,7 @@ private:
     std::atomic<float>* bypassParam = nullptr;
 
     double sr = 44100.0;
-    float grState = 0.0f;                        // smoothed gain reduction in dB (<= 0)
+    rack::GainSmoother smoother;
     std::array<float, 2> scState { 0.0f, 0.0f }; // sidechain high-pass one-pole (low-pass state)
 
     juce::SmoothedValue<float> thresholdSmooth, ratioSmooth, kneeSmooth, makeupSmooth, mixSmooth;

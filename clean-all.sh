@@ -9,7 +9,7 @@ set -euo pipefail
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 build="$root/build"
 
-rm -rf "$root"/compressor/build "$root"/eq/build "$root"/reverb/build "$root"/delay/build
+rm -rf "$root"/compressor/build "$root"/multi_compressor/build "$root"/eq/build "$root"/reverb/build "$root"/delay/build
 
 if [[ "${1:-}" == "--all" ]]; then
     rm -rf "$build"

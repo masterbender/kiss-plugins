@@ -1,10 +1,10 @@
 #include "PluginProcessor.h"
 #include "PluginEditor.h"
+#include <Dynamics.h>
 
 namespace
 {
     constexpr float scHighPassHz = 100.0f;
-    constexpr float floorDb = -120.0f;
 }
 
 RackCompressorProcessor::RackCompressorProcessor()
@@ -64,7 +64,7 @@ float RackCompressorProcessor::autoMakeupDb (float thresholdDb, float ratio)
 void RackCompressorProcessor::prepareToPlay (double sampleRate, int)
 {
     sr = sampleRate;
-    grState = 0.0f;
+    smoother.grDb = 0.0f;
     scState = { 0.0f, 0.0f };
 
     for (auto* s : { &thresholdSmooth, &ratioSmooth, &kneeSmooth, &makeupSmooth, &mixSmooth })
@@ -106,8 +106,8 @@ void RackCompressorProcessor::processBlock (juce::AudioBuffer<float>& buffer, ju
     makeupSmooth.setTargetValue (autoGain ? autoMakeupDb (*thresholdParam, ratioTarget) : makeupParam->load());
     mixSmooth.setTargetValue (*mixParam);
 
-    const float attackCoef  = std::exp (-1.0f / (0.001f * attackParam->load()  * (float) sr));
-    const float releaseCoef = std::exp (-1.0f / (0.001f * releaseParam->load() * (float) sr));
+    const float attackCoef  = rack::ballisticsCoef (attackParam->load(), sr);
+    const float releaseCoef = rack::ballisticsCoef (releaseParam->load(), sr);
     const float hpfCoef = 1.0f - std::exp (-juce::MathConstants<float>::twoPi * scHighPassHz / (float) sr);
 
     float maxReduction = 0.0f, peak = 0.0f;
@@ -132,25 +132,12 @@ void RackCompressorProcessor::processBlock (juce::AudioBuffer<float>& buffer, ju
             }
             detect = juce::jmax (detect, std::abs (x));
         }
-        const float levelDb = juce::jmax (floorDb, juce::Decibels::gainToDecibels (detect, floorDb));
+        const float levelDb = rack::levelToDb (detect);
+        const float targetGr = rack::compressorOutDb (levelDb, thresh, ratio, knee) - levelDb;   // <= 0
+        smoother.process (targetGr, attackCoef, releaseCoef);
+        maxReduction = juce::jmax (maxReduction, -smoother.grDb);
 
-        // soft-knee gain computer (dB domain): output level for a given input level
-        const float over = levelDb - thresh;
-        float outDb;
-        if (2.0f * over < -knee)
-            outDb = levelDb;
-        else if (2.0f * std::abs (over) <= knee)
-            outDb = levelDb + (1.0f / ratio - 1.0f) * (over + knee * 0.5f) * (over + knee * 0.5f) / (2.0f * knee);
-        else
-            outDb = thresh + over / ratio;
-
-        // ballistics on the gain reduction: attack while reduction grows, release while it falls
-        const float targetGr = outDb - levelDb;   // <= 0
-        const float coef = targetGr < grState ? attackCoef : releaseCoef;
-        grState = targetGr + coef * (grState - targetGr);
-        maxReduction = juce::jmax (maxReduction, -grState);
-
-        const float gain = juce::Decibels::decibelsToGain (grState) * makeup;
+        const float gain = juce::Decibels::decibelsToGain (smoother.grDb) * makeup;
 
         for (int ch = 0; ch < numCh; ++ch)
         {

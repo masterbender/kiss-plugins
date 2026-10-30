@@ -33,6 +33,7 @@ target_link_libraries(RackCommon INTERFACE
 include(cmake/RackPlugin.cmake)
 
 add_subdirectory(compressor)
+add_subdirectory(multi_compressor)
 add_subdirectory(eq)
 add_subdirectory(reverb)
 add_subdirectory(delay)

@@ -1,11 +1,12 @@
 # Rack plugins
 
 A small suite of audio effects (VST3, AU on macOS, Standalone) built with JUCE 8.0.8 and CMake.
-All four share the same 90s rack-unit look: brushed-metal faceplate, knurled knobs, amber/red LEDs.
+All five share the same 90s rack-unit look: brushed-metal faceplate, knurled knobs, amber/red LEDs.
 
 | Folder | Plugin | What it does | Standalone app |
 |---|---|---|---|
 | [compressor/](compressor) | Rack Compressor | Stereo compressor: threshold, ratio, attack, release, knee, makeup, mix, auto gain, sidechain HPF | `build/compressor/…/Rack*.app` |
+| [multi_compressor/](multi_compressor) | Rack Multiband | 4-band compressor: LR4 crossovers (draggable), per-band threshold, ratio, attack, release, makeup, solo | `build/multi_compressor/…/Rack*.app` |
 | [eq/](eq) | Rack EQ | 4-band parametric EQ with interactive response display and output gain | `build/eq/…/Rack*.app` |
 | [reverb/](reverb) | Rack Reverb | Digital stereo reverb with freeze and dry-kill | `build/reverb/…/Rack*.app` |
 | [delay/](delay) | Rack Delay | Stereo delay: free or tempo-synced time, feedback, filters, wobble, ping-pong | `build/delay/…/Rack*.app` |
@@ -23,8 +24,10 @@ common/               header-only code shared by all plugins (target RackCommon)
   LedMeter.h            32-segment LED meter with dB scale
   RackProcessor.h       bypass parameter / pass-through and meter ballistics for processors
   Format.h              readout formatting (Hz, ms, dB, %)
+  Dynamics.h            soft-knee gain computer and gain-reduction ballistics (compressor, multiband)
+  Biquad.h              RBJ biquads (EQ, multiband crossovers)
 artifacts/            (gitignored) AU plugins copied here by build-all.sh
-compressor/ eq/ reverb/ delay/   per plugin: only DSP, parameters and the list of controls
+compressor/ multi_compressor/ eq/ reverb/ delay/   per plugin: only DSP, parameters and the list of controls
 build-all.sh          build everything, copy AU plugins to artifacts/;  clean-all.sh  delete build output
 ```
 
