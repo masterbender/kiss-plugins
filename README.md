@@ -23,8 +23,9 @@ common/               header-only code shared by all plugins (target RackCommon)
   LedMeter.h            32-segment LED meter with dB scale
   RackProcessor.h       bypass parameter / pass-through and meter ballistics for processors
   Format.h              readout formatting (Hz, ms, dB, %)
+artifacts/            (gitignored) AU plugins copied here by build-all.sh
 compressor/ eq/ reverb/ delay/   per plugin: only DSP, parameters and the list of controls
-build-all.sh          build everything;  clean-all.sh  delete build output
+build-all.sh          build everything, copy AU plugins to artifacts/;  clean-all.sh  delete build output
 ```
 
 A plugin editor derives from `rack::PanelEditor`, describes its controls and calls `finishSetup()`:
@@ -46,14 +47,16 @@ Requires CMake >= 3.22 and a C++17 compiler (Ninja is used automatically if inst
 JUCE is fetched into `build/_deps` on the first configure, so that one needs internet access.
 
 ```sh
-./build-all.sh        # every plugin in every format (VST3, AU, Standalone)
+./build-all.sh        # every plugin in every format (VST3, AU, Standalone); copies the AU plugins to artifacts/
 ./clean-all.sh        # delete build output, keep downloaded JUCE (add --all to remove JUCE too)
 ```
 
 Build a single plugin with `cmake --build build --target RackDelay_Standalone` (or `_VST3`, `_AU`) and start it with
 `open "build/delay/RackDelay_artefacts/Release/Standalone/Rack Delay.app"`.
 
-Artefacts end up in `build/<plugin>/<Target>_artefacts/Release/`.
+Artefacts end up in `build/<plugin>/<Target>_artefacts/Release/`. `build-all.sh` also copies every AU plugin
+(`*.component`) into the gitignored `artifacts/` folder, ready to copy to your DAW machine
+(`~/Library/Audio/Plug-Ins/Components/`).
 In the standalone app, open **Options** to pick audio devices and use headphones to avoid feedback.
 
 ## LED meters
