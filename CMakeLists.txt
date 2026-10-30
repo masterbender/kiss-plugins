@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Copyright (C) 2026 masterbender
 cmake_minimum_required(VERSION 3.22)
 project(RackPlugins VERSION 0.1.0)
 

@@ -1,4 +1,6 @@
 #!/usr/bin/env bash
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Copyright (C) 2026 masterbender
 # Build every plugin in the suite (VST3, AU on macOS, Standalone) into ./build,
 # then copy the AU plugins (*.component) into ./artifacts for easy transfer to a DAW machine.
 set -euo pipefail

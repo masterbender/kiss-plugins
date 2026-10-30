@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Copyright (C) 2026 masterbender
 # rack_add_plugin(<target> PRODUCT_NAME <name> PLUGIN_CODE <4 chars> SOURCES <files...>)
 # Defines one JUCE plugin (VST3, AU on macOS, Standalone) that links the shared code in common/.
 function(rack_add_plugin target)

@@ -76,3 +76,16 @@ drawn by `rack::drawLedMeter` in `common/LedMeter.h`:
 - Ballistics are time-based and independent of the host's buffer size: instant attack, then a fixed fall rate
   (20 dB/s for level, 60 dB/s for gain reduction). The audio thread hands the GUI the highest value since the last
   display refresh (`rack::meterMax` / `rack::meterTake`), so short peaks are never missed.
+
+## Licence
+
+Copyright (C) 2026 masterbender. Free software under the **GNU Affero General Public License v3.0 or later**
+(AGPL-3.0-or-later), see [LICENSE](LICENSE). You may use, study, modify and share it; derived work and
+distributed builds must stay under the same licence and come with their source.
+
+The plugins are built with [JUCE](https://juce.com) 8, used under its AGPLv3 option, which includes the
+Steinberg VST3 SDK (GPLv3 option) and the Apple AudioUnit SDK (Apache 2.0) that JUCE bundles. This is also why the
+whole suite has to be AGPL: binaries link JUCE.
+
+"VST" is a registered trademark of Steinberg Media Technologies GmbH, "Audio Units" is a trademark of Apple Inc.
+This project is not affiliated with or endorsed by either.

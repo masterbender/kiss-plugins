@@ -1,4 +1,6 @@
 #!/usr/bin/env bash
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Copyright (C) 2026 masterbender
 # Remove build output for the whole suite.
 #   ./clean-all.sh         delete compiled output but keep the downloaded JUCE sources (build/_deps/juce-src),
 #                          so the next build does not need the network

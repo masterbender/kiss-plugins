@@ -1,4 +1,6 @@
 #!/usr/bin/env bash
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Copyright (C) 2026 masterbender
 # Shared helper: configure + build one plugin from the suite, then launch its Standalone app.
 # Usage: _build_and_run.sh <plugin folder> <CMake target prefix> <product name>
 set -euo pipefail
