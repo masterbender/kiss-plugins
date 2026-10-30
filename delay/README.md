@@ -9,8 +9,9 @@ Controls: time (free or tempo-synced note values), feedback, low cut, high cut, 
 This plugin is part of the Rack suite and is built from the repository root (see the [top-level README](../README.md)):
 
 ```sh
-../run-delay.sh        # build (Release) + launch the standalone app
-../build-all.sh      # build every plugin, including VST3 / AU
+../build-all.sh                                   # build every plugin, including VST3 / AU
+cmake --build ../build --target RackDelay_Standalone   # just this one
+open "../build/delay/RackDelay_artefacts/Release/Standalone/Rack Delay.app"
 ```
 
 Artefacts end up in `../build/delay/RackDelay_artefacts/Release/`:

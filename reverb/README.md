@@ -9,8 +9,9 @@ DSP: pre-delay → input diffusion (4 allpasses per side) → 8-line feedback de
 This plugin is part of the Rack suite and is built from the repository root (see the [top-level README](../README.md)):
 
 ```sh
-../run-reverb.sh        # build (Release) + launch the standalone app
-../build-all.sh      # build every plugin, including VST3 / AU
+../build-all.sh                                   # build every plugin, including VST3 / AU
+cmake --build ../build --target RackReverb_Standalone   # just this one
+open "../build/reverb/RackReverb_artefacts/Release/Standalone/Rack Reverb.app"
 ```
 
 Artefacts end up in `../build/reverb/RackReverb_artefacts/Release/`:

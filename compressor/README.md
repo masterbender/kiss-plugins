@@ -7,8 +7,9 @@ Stereo compressor plugin (VST3, AU on macOS, Standalone) built with JUCE 8.0.8 a
 This plugin is part of the Rack suite and is built from the repository root (see the [top-level README](../README.md)):
 
 ```sh
-../run-compressor.sh        # build (Release) + launch the standalone app
-../build-all.sh      # build every plugin, including VST3 / AU
+../build-all.sh                                   # build every plugin, including VST3 / AU
+cmake --build ../build --target RackCompressor_Standalone   # just this one
+open "../build/compressor/RackCompressor_artefacts/Release/Standalone/Rack Compressor.app"
 ```
 
 Artefacts end up in `../build/compressor/RackCompressor_artefacts/Release/`:

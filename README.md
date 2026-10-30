@@ -3,12 +3,12 @@
 A small suite of audio effects (VST3, AU on macOS, Standalone) built with JUCE 8.0.8 and CMake.
 All four share the same 90s rack-unit look: brushed-metal faceplate, knurled knobs, amber/red LEDs.
 
-| Folder | Plugin | What it does | Standalone script |
+| Folder | Plugin | What it does | Standalone app |
 |---|---|---|---|
-| [compressor/](compressor) | Rack Compressor | Stereo compressor: threshold, ratio, attack, release, knee, makeup, mix, auto gain, sidechain HPF | `./run-compressor.sh` |
-| [eq/](eq) | Rack EQ | 4-band parametric EQ with interactive response display and output gain | `./run-eq.sh` |
-| [reverb/](reverb) | Rack Reverb | Digital stereo reverb with freeze and dry-kill | `./run-reverb.sh` |
-| [delay/](delay) | Rack Delay | Stereo delay: free or tempo-synced time, feedback, filters, wobble, ping-pong | `./run-delay.sh` |
+| [compressor/](compressor) | Rack Compressor | Stereo compressor: threshold, ratio, attack, release, knee, makeup, mix, auto gain, sidechain HPF | `build/compressor/…/Rack*.app` |
+| [eq/](eq) | Rack EQ | 4-band parametric EQ with interactive response display and output gain | `build/eq/…/Rack*.app` |
+| [reverb/](reverb) | Rack Reverb | Digital stereo reverb with freeze and dry-kill | `build/reverb/…/Rack*.app` |
+| [delay/](delay) | Rack Delay | Stereo delay: free or tempo-synced time, feedback, filters, wobble, ping-pong | `build/delay/…/Rack*.app` |
 
 Every plugin has a **bypass** switch in the bottom-left corner of the window (also exposed as a host parameter).
 
@@ -24,7 +24,7 @@ common/               header-only code shared by all plugins (target RackCommon)
   RackProcessor.h       bypass parameter / pass-through and meter ballistics for processors
   Format.h              readout formatting (Hz, ms, dB, %)
 compressor/ eq/ reverb/ delay/   per plugin: only DSP, parameters and the list of controls
-run-<plugin>.sh       build + launch one standalone app;  build-all.sh builds everything;  clean-all.sh cleans
+build-all.sh          build everything;  clean-all.sh  delete build output
 ```
 
 A plugin editor derives from `rack::PanelEditor`, describes its controls and calls `finishSetup()`:
@@ -46,17 +46,14 @@ Requires CMake >= 3.22 and a C++17 compiler (Ninja is used automatically if inst
 JUCE is fetched into `build/_deps` on the first configure, so that one needs internet access.
 
 ```sh
-./run-compressor.sh   # configure + build (Release) + launch the standalone app
-./run-eq.sh
-./run-reverb.sh
-./run-delay.sh
-
 ./build-all.sh        # every plugin in every format (VST3, AU, Standalone)
 ./clean-all.sh        # delete build output, keep downloaded JUCE (add --all to remove JUCE too)
 ```
 
-Artefacts end up in `build/<plugin>/<Target>_artefacts/Release/`, e.g.
-`build/delay/RackDelay_artefacts/Release/Standalone/Rack Delay.app`.
+Build a single plugin with `cmake --build build --target RackDelay_Standalone` (or `_VST3`, `_AU`) and start it with
+`open "build/delay/RackDelay_artefacts/Release/Standalone/Rack Delay.app"`.
+
+Artefacts end up in `build/<plugin>/<Target>_artefacts/Release/`.
 In the standalone app, open **Options** to pick audio devices and use headphones to avoid feedback.
 
 ## LED meters

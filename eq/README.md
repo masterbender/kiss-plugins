@@ -9,8 +9,9 @@ Per band: on/off, type (bell, low/high shelf, high/low pass, notch), frequency, 
 This plugin is part of the Rack suite and is built from the repository root (see the [top-level README](../README.md)):
 
 ```sh
-../run-eq.sh        # build (Release) + launch the standalone app
-../build-all.sh      # build every plugin, including VST3 / AU
+../build-all.sh                                   # build every plugin, including VST3 / AU
+cmake --build ../build --target RackEQ_Standalone   # just this one
+open "../build/eq/RackEQ_artefacts/Release/Standalone/Rack EQ.app"
 ```
 
 Artefacts end up in `../build/eq/RackEQ_artefacts/Release/`:
