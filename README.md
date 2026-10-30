@@ -24,7 +24,7 @@ common/               header-only code shared by all plugins (target RackCommon)
   RackProcessor.h       bypass parameter / pass-through and meter ballistics for processors
   Format.h              readout formatting (Hz, ms, dB, %)
 compressor/ eq/ reverb/ delay/   per plugin: only DSP, parameters and the list of controls
-run-<plugin>.sh       build + launch one standalone app;  build-all.sh builds everything
+run-<plugin>.sh       build + launch one standalone app;  build-all.sh builds everything;  clean-all.sh cleans
 ```
 
 A plugin editor derives from `rack::PanelEditor`, describes its controls and calls `finishSetup()`:
@@ -52,6 +52,7 @@ JUCE is fetched into `build/_deps` on the first configure, so that one needs int
 ./run-delay.sh
 
 ./build-all.sh        # every plugin in every format (VST3, AU, Standalone)
+./clean-all.sh        # delete build output, keep downloaded JUCE (add --all to remove JUCE too)
 ```
 
 Artefacts end up in `build/<plugin>/<Target>_artefacts/Release/`, e.g.
