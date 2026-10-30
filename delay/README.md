@@ -4,57 +4,30 @@ A stereo delay plugin (VST3, AU, Standalone) built with JUCE, with a 90s rack-un
 
 Controls: time (free or tempo-synced note values), feedback, low cut, high cut, wobble, mix, ping-pong.
 
-## Requirements
+## Build and run
 
-- CMake 3.22+
-- A C++17 compiler
-  - **macOS:** Xcode or Command Line Tools
-  - **Windows:** Visual Studio 2022
-  - **Linux:** GCC or Clang, plus dev packages:
-    `sudo apt install libasound2-dev libfreetype-dev libfontconfig1-dev libx11-dev libxcomposite-dev libxcursor-dev libxext-dev libxinerama-dev libxrandr-dev libxrender-dev libgl1-mesa-dev`
-- Internet on the first configure (JUCE 8.0.8 is fetched automatically)
-
-## Build
+This plugin is part of the Rack suite and is built from the repository root (see the [top-level README](../README.md)):
 
 ```sh
-cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
-cmake --build build --config Release
+../run-delay.sh        # build (Release) + launch the standalone app
+../build-all.sh      # build every plugin, including VST3 / AU
 ```
 
-Add `-G Ninja` for faster builds if you have Ninja installed.
-
-Output is in `build/RackDelay_artefacts/Release/`:
+Artefacts end up in `../build/delay/RackDelay_artefacts/Release/`:
 
 | Format | Path |
 |---|---|
-| Standalone | `Standalone/Rack Delay.app` (macOS), `Standalone/Rack Delay.exe` (Windows), `Standalone/Rack Delay` (Linux) |
+| Standalone | `Standalone/Rack Delay.app` (macOS) |
 | VST3 | `VST3/Rack Delay.vst3` |
 | AU (macOS only) | `AU/Rack Delay.component` |
 
-## Run
+In a DAW: copy the VST3 to `~/Library/Audio/Plug-Ins/VST3/` (AU: `~/Library/Audio/Plug-Ins/Components/`) and rescan.
+In the standalone app, open **Options** to pick audio devices and use headphones to avoid feedback.
 
-**Standalone:** launch the app, open **Settings...** and pick your audio devices, then unmute the input. Use headphones to avoid feedback. The standalone has no host tempo, so sync mode assumes 120 BPM.
+## Source files
 
-**In a DAW:** copy the plugin to your plugin folder and rescan.
-
-| Format | Location |
-|---|---|
-| VST3 macOS | `~/Library/Audio/Plug-Ins/VST3` |
-| VST3 Windows | `C:\Program Files\Common Files\VST3` |
-| VST3 Linux | `~/.vst3` |
-| AU macOS | `~/Library/Audio/Plug-Ins/Components` |
-
-Setting `COPY_PLUGIN_AFTER_BUILD TRUE` in `CMakeLists.txt` does this copy automatically after each build.
-
-## Project layout
-
-```
-CMakeLists.txt
-Source/
-  PluginProcessor.*   parameters and DSP
-  PluginEditor.*      faceplate, knobs, readouts, meter
-  RackLookAndFeel.h   knob and button drawing, colors
-```
+- `Source/PluginProcessor.*`: parameters and DSP.
+- `Source/PluginEditor.*`: describes this plugin's knobs, switches and meters on top of the shared `rack::PanelEditor` (in `../common/`).
 
 ## Tips
 

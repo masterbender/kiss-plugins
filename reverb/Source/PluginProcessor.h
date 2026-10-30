@@ -1,4 +1,5 @@
 #pragma once
+#include <RackProcessor.h>
 #include <juce_audio_processors/juce_audio_processors.h>
 #include <array>
 #include <atomic>

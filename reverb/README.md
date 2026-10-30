@@ -4,37 +4,30 @@ Stereo reverb plugin (VST3, AU, Standalone) built with JUCE 8. Same rack-unit lo
 
 DSP: pre-delay → input diffusion (4 allpasses per side) → 8-line feedback delay network (Hadamard mixing, modulated lines, per-line damping) → width → wet low cut → mix.
 
-## Build
+## Build and run
 
-Requires CMake ≥ 3.22 and a C++17 compiler (Xcode command line tools on macOS). JUCE 8.0.8 is fetched automatically on first configure, so that needs network access.
-
-```sh
-cmake -B build -DCMAKE_BUILD_TYPE=Release
-cmake --build build --config Release -j 8
-```
-
-To reuse an existing JUCE checkout instead of downloading:
+This plugin is part of the Rack suite and is built from the repository root (see the [top-level README](../README.md)):
 
 ```sh
-cmake -B build -DCMAKE_BUILD_TYPE=Release -DFETCHCONTENT_SOURCE_DIR_JUCE=/path/to/JUCE
+../run-reverb.sh        # build (Release) + launch the standalone app
+../build-all.sh      # build every plugin, including VST3 / AU
 ```
 
-## Run
+Artefacts end up in `../build/reverb/RackReverb_artefacts/Release/`:
 
-Standalone app:
+| Format | Path |
+|---|---|
+| Standalone | `Standalone/Rack Reverb.app` (macOS) |
+| VST3 | `VST3/Rack Reverb.vst3` |
+| AU (macOS only) | `AU/Rack Reverb.component` |
 
-```sh
-open "build/RackReverb_artefacts/Release/Standalone/Rack Reverb.app"
-```
+In a DAW: copy the VST3 to `~/Library/Audio/Plug-Ins/VST3/` (AU: `~/Library/Audio/Plug-Ins/Components/`) and rescan.
+In the standalone app, open **Options** to pick audio devices and use headphones to avoid feedback.
 
-Plugins are written to `build/RackReverb_artefacts/Release/`. Copy them where your host looks:
+## Source files
 
-```sh
-cp -R "build/RackReverb_artefacts/Release/VST3/Rack Reverb.vst3"        ~/Library/Audio/Plug-Ins/VST3/
-cp -R "build/RackReverb_artefacts/Release/AU/Rack Reverb.component"     ~/Library/Audio/Plug-Ins/Components/
-```
-
-Then rescan plugins in your DAW. The standalone app may need microphone permission and headphones, to avoid feedback.
+- `Source/PluginProcessor.*`: parameters and DSP.
+- `Source/PluginEditor.*`: describes this plugin's knobs, switches and meters on top of the shared `rack::PanelEditor` (in `../common/`).
 
 ## Controls
 

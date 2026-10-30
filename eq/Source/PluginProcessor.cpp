@@ -62,7 +62,7 @@ juce::AudioProcessorValueTreeState::ParameterLayout RackEQProcessor::createLayou
     l.add (std::make_unique<AudioParameterFloat> (ParameterID { "out", 1 }, "Output",
            NormalisableRange<float> (-18.0f, 18.0f, 0.01f), 0.0f,
            AudioParameterFloatAttributes().withLabel ("dB")));
-    l.add (std::make_unique<AudioParameterBool> (ParameterID { "bypass", 1 }, "Bypass", false));
+    rack::addBypassParameter (l);
     return l;
 }
 
@@ -96,14 +96,8 @@ void RackEQProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::Midi
 {
     juce::ScopedNoDenormals noDenormals;
 
-    if (bypassParam->load() > 0.5f)
-    {
-        // pass the input through untouched; the meter keeps showing the signal
-        const float peak = buffer.getMagnitude (0, buffer.getNumSamples());
-        const float prev = outputLevel.load();
-        outputLevel.store (peak > prev ? peak : prev * 0.85f);
+    if (rack::processBypassed (bypassParam, buffer, outputLevel))
         return;
-    }
 
     const int numCh = juce::jmin (buffer.getNumChannels(), 2);
     const int numSamples = buffer.getNumSamples();
@@ -160,8 +154,7 @@ void RackEQProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::Midi
     for (int ch = 0; ch < numCh; ++ch)
         peak = juce::jmax (peak, buffer.getMagnitude (ch, 0, numSamples));
 
-    const float prev = outputLevel.load();
-    outputLevel.store (peak > prev ? peak : prev * 0.85f);
+    rack::updateLevelMeter (outputLevel, peak);
 }
 
 juce::AudioProcessorEditor* RackEQProcessor::createEditor() { return new RackEQEditor (*this); }

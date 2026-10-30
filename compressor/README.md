@@ -2,32 +2,30 @@
 
 Stereo compressor plugin (VST3, AU on macOS, Standalone) built with JUCE 8.0.8 and CMake.
 
-## Build
+## Build and run
 
-Requires CMake ≥ 3.22, a C++17 compiler and (optionally) Ninja. JUCE is fetched automatically on the first configure.
-
-```sh
-cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
-cmake --build build
-```
-
-To reuse an existing JUCE checkout instead of downloading it:
+This plugin is part of the Rack suite and is built from the repository root (see the [top-level README](../README.md)):
 
 ```sh
-cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DFETCHCONTENT_SOURCE_DIR_JUCE=/path/to/JUCE
+../run-compressor.sh        # build (Release) + launch the standalone app
+../build-all.sh      # build every plugin, including VST3 / AU
 ```
 
-Build a single format with `--target RackCompressor_Standalone`, `RackCompressor_VST3` or `RackCompressor_AU`.
+Artefacts end up in `../build/compressor/RackCompressor_artefacts/Release/`:
 
-Artefacts end up in `build/RackCompressor_artefacts/Release/`.
+| Format | Path |
+|---|---|
+| Standalone | `Standalone/Rack Compressor.app` (macOS) |
+| VST3 | `VST3/Rack Compressor.vst3` |
+| AU (macOS only) | `AU/Rack Compressor.component` |
 
-## Run
+In a DAW: copy the VST3 to `~/Library/Audio/Plug-Ins/VST3/` (AU: `~/Library/Audio/Plug-Ins/Components/`) and rescan.
+In the standalone app, open **Options** to pick audio devices and use headphones to avoid feedback.
 
-- **Standalone:** `open "build/RackCompressor_artefacts/Release/Standalone/Rack Compressor.app"`
-- **VST3:** copy `Rack Compressor.vst3` to `~/Library/Audio/Plug-Ins/VST3/`
-- **AU:** copy `Rack Compressor.component` to `~/Library/Audio/Plug-Ins/Components/`
+## Source files
 
-Then rescan plugins in your DAW.
+- `Source/PluginProcessor.*`: parameters and DSP.
+- `Source/PluginEditor.*`: describes this plugin's knobs, switches and meters on top of the shared `rack::PanelEditor` (in `../common/`).
 
 ## Controls
 

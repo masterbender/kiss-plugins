@@ -51,7 +51,7 @@ juce::AudioProcessorValueTreeState::ParameterLayout RackCompressorProcessor::cre
            NormalisableRange<float> (0.0f, 1.0f, 0.001f), 1.0f));
     l.add (std::make_unique<AudioParameterBool> (ParameterID { "auto", 1 }, "Auto Gain", false));
     l.add (std::make_unique<AudioParameterBool> (ParameterID { "schpf", 1 }, "SC HPF", false));
-    l.add (std::make_unique<AudioParameterBool> (ParameterID { "bypass", 1 }, "Bypass", false));
+    rack::addBypassParameter (l);
     return l;
 }
 
@@ -88,13 +88,9 @@ void RackCompressorProcessor::processBlock (juce::AudioBuffer<float>& buffer, ju
 {
     juce::ScopedNoDenormals noDenormals;
 
-    if (bypassParam->load() > 0.5f)
+    if (rack::processBypassed (bypassParam, buffer, outputLevel))
     {
-        // pass the input through untouched; the meter keeps showing the signal
-        const float peak = buffer.getMagnitude (0, buffer.getNumSamples());
-        const float prev = outputLevel.load();
-        outputLevel.store (peak > prev ? peak : prev * 0.85f);
-    gainReductionDb.store (0.0f);
+        gainReductionDb.store (0.0f);
         return;
     }
 
@@ -167,8 +163,7 @@ void RackCompressorProcessor::processBlock (juce::AudioBuffer<float>& buffer, ju
     }
 
     gainReductionDb.store (maxReduction);
-    const float prev = outputLevel.load();
-    outputLevel.store (peak > prev ? peak : prev * 0.85f);
+    rack::updateLevelMeter (outputLevel, peak);
 }
 
 juce::AudioProcessorEditor* RackCompressorProcessor::createEditor() { return new RackCompressorEditor (*this); }

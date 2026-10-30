@@ -61,7 +61,7 @@ juce::AudioProcessorValueTreeState::ParameterLayout RackDelayProcessor::createLa
     l.add (std::make_unique<AudioParameterFloat> (ParameterID { "mix", 1 }, "Mix",
            NormalisableRange<float> (0.0f, 1.0f, 0.001f), 0.35f));
     l.add (std::make_unique<AudioParameterBool> (ParameterID { "pingpong", 1 }, "Ping-Pong", false));
-    l.add (std::make_unique<AudioParameterBool> (ParameterID { "bypass", 1 }, "Bypass", false));
+    rack::addBypassParameter (l);
     return l;
 }
 
@@ -102,14 +102,8 @@ void RackDelayProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::M
 {
     juce::ScopedNoDenormals noDenormals;
 
-    if (bypassParam->load() > 0.5f)
-    {
-        // pass the input through untouched; the meter keeps showing the signal
-        const float peak = buffer.getMagnitude (0, buffer.getNumSamples());
-        const float prev = outputLevel.load();
-        outputLevel.store (peak > prev ? peak : prev * 0.85f);
+    if (rack::processBypassed (bypassParam, buffer, outputLevel))
         return;
-    }
 
     const int numCh = juce::jmin (buffer.getNumChannels(), 2);
     const int numSamples = buffer.getNumSamples();
@@ -195,9 +189,7 @@ void RackDelayProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::M
         if (++writePos >= size) writePos = 0;
     }
 
-    // simple ballistic: fast attack, slow release (read by editor for LED meter)
-    const float prev = outputLevel.load();
-    outputLevel.store (peak > prev ? peak : prev * 0.85f);
+    rack::updateLevelMeter (outputLevel, peak);
 }
 
 juce::AudioProcessorEditor* RackDelayProcessor::createEditor() { return new RackDelayEditor (*this); }

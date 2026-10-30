@@ -1,21 +1,18 @@
 #pragma once
 #include "PluginProcessor.h"
-#include "RackLookAndFeel.h"
-#include "LedMeter.h"
+#include <PanelEditor.h>
 #include "EqDisplay.h"
 
-class RackEQEditor : public juce::AudioProcessorEditor, private juce::Timer
+class RackEQEditor : public rack::PanelEditor
 {
 public:
     explicit RackEQEditor (RackEQProcessor&);
-    ~RackEQEditor() override;
 
     void paint (juce::Graphics&) override;
     void resized() override;
 
 private:
-    void timerCallback() override;
-    void drawScrew (juce::Graphics&, juce::Point<float> centre) const;
+    void update() override;
 
     struct Knob
     {
@@ -34,17 +31,11 @@ private:
 
     juce::String readoutFor (int band, size_t knob) const;
     bool knobDimmed (int band, size_t knob) const;
-    void drawReadout (juce::Graphics&, juce::Rectangle<float> box, const juce::String& text, bool dimmed) const;
 
     RackEQProcessor& proc;
-    RackLookAndFeel laf;
     EqDisplay display;
     std::array<BandUi, RackEQProcessor::numBands> bandUi;
     Knob outKnob;
-    float meter = 0.0f;
-
-    juce::ToggleButton bypassButton;
-    std::unique_ptr<juce::AudioProcessorValueTreeState::ButtonAttachment> bypassAttach;
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (RackEQEditor)
 };

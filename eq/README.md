@@ -4,59 +4,30 @@ A 4-band fully parametric EQ plugin (VST3, AU, Standalone) built with JUCE, with
 
 Per band: on/off, type (bell, low/high shelf, high/low pass, notch), frequency, gain, Q. Plus output gain.
 
-## Requirements
+## Build and run
 
-- CMake 3.22+
-- A C++17 compiler
-  - **macOS:** Xcode or Command Line Tools
-  - **Windows:** Visual Studio 2022
-  - **Linux:** GCC or Clang, plus dev packages:
-    `sudo apt install libasound2-dev libfreetype-dev libfontconfig1-dev libx11-dev libxcomposite-dev libxcursor-dev libxext-dev libxinerama-dev libxrandr-dev libxrender-dev libgl1-mesa-dev`
-- Internet on the first configure (JUCE 8.0.8 is fetched automatically)
-
-## Build
+This plugin is part of the Rack suite and is built from the repository root (see the [top-level README](../README.md)):
 
 ```sh
-cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
-cmake --build build --config Release
+../run-eq.sh        # build (Release) + launch the standalone app
+../build-all.sh      # build every plugin, including VST3 / AU
 ```
 
-Add `-G Ninja` for faster builds if you have Ninja installed.
-
-Output is in `build/RackEQ_artefacts/Release/`:
+Artefacts end up in `../build/eq/RackEQ_artefacts/Release/`:
 
 | Format | Path |
 |---|---|
-| Standalone | `Standalone/Rack EQ.app` (macOS), `Standalone/Rack EQ.exe` (Windows), `Standalone/Rack EQ` (Linux) |
+| Standalone | `Standalone/Rack EQ.app` (macOS) |
 | VST3 | `VST3/Rack EQ.vst3` |
 | AU (macOS only) | `AU/Rack EQ.component` |
 
-## Run
+In a DAW: copy the VST3 to `~/Library/Audio/Plug-Ins/VST3/` (AU: `~/Library/Audio/Plug-Ins/Components/`) and rescan.
+In the standalone app, open **Options** to pick audio devices and use headphones to avoid feedback.
 
-**Standalone:** launch the app, open **Settings...** and pick your audio devices, then unmute the input.
+## Source files
 
-**In a DAW:** copy the plugin to your plugin folder and rescan.
-
-| Format | Location |
-|---|---|
-| VST3 macOS | `~/Library/Audio/Plug-Ins/VST3` |
-| VST3 Windows | `C:\Program Files\Common Files\VST3` |
-| VST3 Linux | `~/.vst3` |
-| AU macOS | `~/Library/Audio/Plug-Ins/Components` |
-
-Setting `COPY_PLUGIN_AFTER_BUILD TRUE` in `CMakeLists.txt` does this copy automatically after each build.
-
-## Project layout
-
-```
-CMakeLists.txt
-Source/
-  PluginProcessor.*   parameters and DSP
-  Biquad.h            RBJ filter coefficients + response math
-  EqDisplay.h         response curve with draggable nodes
-  PluginEditor.*      faceplate, knobs, readouts, meter
-  RackLookAndFeel.h   knob and button drawing, colors
-```
+- `Source/PluginProcessor.*`: parameters and DSP.
+- `Source/PluginEditor.*`: describes this plugin's knobs, switches and meters on top of the shared `rack::PanelEditor` (in `../common/`).
 
 ## Tips
 
