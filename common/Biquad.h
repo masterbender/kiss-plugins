@@ -71,6 +71,17 @@ namespace eq
             return { b0 / a0, b1 / a0, b2 / a0, a1 / a0, a2 / a0 };
         }
 
+        // constant 0 dB peak gain band-pass (RBJ), e.g. for sidechain detectors
+        static Coeffs makeBandPass (double sr, double freq, double q)
+        {
+            const double pi = 3.14159265358979323846;
+            freq = std::fmin (std::fmax (freq, 10.0), sr * 0.45);
+            const double w0 = 2.0 * pi * freq / sr;
+            const double alpha = std::sin (w0) / (2.0 * std::fmax (q, 0.05));
+            const double a0 = 1.0 + alpha;
+            return { alpha / a0, 0.0, -alpha / a0, -2.0 * std::cos (w0) / a0, (1.0 - alpha) / a0 };
+        }
+
         double magnitudeDb (double freq, double sr) const
         {
             const double w = 6.28318530717958647692 * freq / sr;
