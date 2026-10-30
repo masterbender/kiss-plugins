@@ -29,7 +29,6 @@ public:
         const double sr = proc.sampleRateForGui.load();
         const auto freqs = crossovers();
         const int w = getWidth();
-        const int wEnd = juce::jmin (w, (int) freqToX ((float) juce::jmin ((double) maxF, sr * 0.5)));   // mirror images above Nyquist
 
         g.setColour (juce::Colour (0xff140a08));
         g.fillRoundedRectangle (area, 3.0f);
@@ -56,10 +55,10 @@ public:
         {
             juce::Path p;
             p.startNewSubPath (0.0f, dbToY (minDb));
-            for (int x = 0; x <= wEnd; ++x)
+            for (int x = 0; x <= w; ++x)
                 p.lineTo ((float) x, dbToY ((float) bandResponseDb (b, xToFreq ((float) x), sr, freqs)));
             const auto outline = p;
-            p.lineTo ((float) wEnd, dbToY (minDb));
+            p.lineTo ((float) w, dbToY (minDb));
             p.closeSubPath();
 
             const auto col = rack::bandColours[b];
@@ -98,11 +97,6 @@ public:
             g.drawText (juce::String (i + 1), handle.toNearestInt(), juce::Justification::centred);
         }
 
-        if (wEnd < w)
-        {
-            g.setColour (juce::Colours::black.withAlpha (0.45f));
-            g.fillRect (wEnd, 0, w - wEnd, getHeight());
-        }
         g.restoreState();
     }
 

@@ -45,8 +45,6 @@ public:
 
         const double sr = proc.sampleRateForGui.load();
         const int w = getWidth();
-        // above Nyquist the filters only have mirror images: stop the curves there
-        const int wEnd = juce::jmin (w, (int) freqToX ((float) juce::jmin ((double) maxF, sr * 0.5)));
         std::vector<double> total ((size_t) w + 1, 0.0);
 
         for (int b = 0; b < RackEQProcessor::numBands; ++b)
@@ -55,20 +53,20 @@ public:
             const auto c = coeffsFor (b, sr);
             juce::Path p;
             p.startNewSubPath (0.0f, dbToY (0.0f));
-            for (int x = 0; x <= wEnd; ++x)
+            for (int x = 0; x <= w; ++x)
             {
                 const double db = c.magnitudeDb (xToFreq ((float) x), sr);
                 total[(size_t) x] += db;
                 p.lineTo ((float) x, dbToY ((float) db));
             }
-            p.lineTo ((float) wEnd, dbToY (0.0f));
+            p.lineTo ((float) w, dbToY (0.0f));
             p.closeSubPath();
             g.setColour (rack::bandColours[b].withAlpha (0.13f));
             g.fillPath (p);
         }
 
         juce::Path sum;
-        for (int x = 0; x <= wEnd; ++x)
+        for (int x = 0; x <= w; ++x)
         {
             const float y = dbToY ((float) total[(size_t) x]);
             if (x == 0) sum.startNewSubPath (0.0f, y); else sum.lineTo ((float) x, y);
@@ -79,13 +77,6 @@ public:
         g.strokePath (sum, juce::PathStrokeType (4.0f));
         g.setColour (rack::ledAmber);
         g.strokePath (sum, juce::PathStrokeType (1.6f));
-        if (wEnd < w)
-        {
-            g.setColour (juce::Colours::black.withAlpha (0.45f));
-            g.fillRect (wEnd, 0, w - wEnd, getHeight());
-            g.setColour (rack::ledAmber.withAlpha (0.45f));
-            g.drawVerticalLine (wEnd, 0.0f, area.getHeight());
-        }
         g.restoreState();
 
         // nodes
