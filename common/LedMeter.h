@@ -3,6 +3,7 @@
 
 #pragma once
 #include "RackLookAndFeel.h"
+#include <array>
 
 // Shared LED meter: 32 segments over the given dB span, with a dB scale drawn beside the bar.
 // Level meters read dBFS (sample peak, 0 dB = digital full scale); gain-reduction meters read dB of reduction.
@@ -25,6 +26,9 @@ namespace rack
         g.setFont (label (9.0f));
         g.drawText (title, bar.getX() - 12, bar.getY() - 18, bar.getWidth() + 24, 12, juce::Justification::centred);
 
+        std::array<juce::Rectangle<float>, kMeterSegs> lit {};
+        std::array<juce::Colour, kMeterSegs> litCol {};
+
         for (int s = 0; s < kMeterSegs; ++s)
         {
             // s = 0 is the quietest / smallest-reduction segment; frac = position along the scale (0..1)
@@ -40,8 +44,32 @@ namespace rack
             if (isGr) col = frac > 0.75f ? ledOn : (frac > 0.375f ? ledAmber : juce::Colour (0xffffd24a));
             else      col = frac > 0.875f ? ledOn : (frac > 0.625f ? ledAmber : juce::Colour (0xff6cd44a));
 
-            g.setColour (on ? col : juce::Colour (0xff2a2a2e));
+            g.setColour (on ? col : juce::Colour (0xff1b1c1f));
             g.fillRect (r);
+
+            if (on)
+            {
+                lit[(size_t) s] = r;
+                litCol[(size_t) s] = col;
+            }
+        }
+
+        // light effect on the lit segments (second pass, so neighbouring segments do not paint over the bloom)
+        for (int s = 0; s < kMeterSegs; ++s)
+        {
+            const auto r = lit[(size_t) s];
+            if (r.isEmpty())
+                continue;
+
+            const auto col = litCol[(size_t) s];
+            g.setColour (col.withAlpha (0.04f));
+            g.fillRoundedRectangle (r.expanded (3.0f, 1.5f), 2.0f);
+            g.setColour (col.withAlpha (0.09f));
+            g.fillRoundedRectangle (r.expanded (1.5f, 0.8f), 1.5f);
+            g.setColour (col.brighter (0.5f).withAlpha (0.9f));                  // hot core
+            g.fillRect (r.reduced (2.0f, r.getHeight() * 0.3f));
+            g.setColour (juce::Colours::white.withAlpha (0.22f));                // top edge sheen
+            g.fillRect (r.withHeight (1.0f));
         }
 
         g.setColour (ink.withAlpha (0.7f));

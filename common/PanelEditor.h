@@ -7,7 +7,7 @@
 #include "LedMeter.h"
 #include "Format.h"
 
-// Base editor for the 90s rack-unit look: brushed-metal faceplate with rack ears and screws, brand block, a row of
+// Base editor for the 90s rack-unit look: dark faceplate with rack ears and screws, brand block, a row of
 // rotary knobs with LED readouts, push-button switches, LED meters with dB scale and a bypass switch bottom-left.
 //
 // A plugin editor derives from this, describes its controls in the constructor (addKnob / addSwitch / addMeter)
@@ -60,7 +60,7 @@ namespace rack
 
         void resized() override
         {
-            bypassButton.setBounds (kEar + 14, getHeight() - 38, 108, 24);
+            bypassButton.setBounds (kEar + 14, getHeight() - 44, 124, 36);   // taller than the switch so the LED halo is not clipped
 
             const int left = controlsLeft(), right = controlsRight();
             const int step = knobs.empty() ? 0 : (right - left) / (int) knobs.size();
@@ -141,9 +141,9 @@ namespace rack
         static void drawReadout (juce::Graphics& g, juce::Rectangle<float> box, const juce::String& text,
                                  bool dimmed, float fontSize = 10.5f)
         {
-            g.setColour (juce::Colour (0xff140a08));
+            g.setColour (readoutBg);
             g.fillRoundedRectangle (box, 2.0f);
-            g.setColour (ledAmber.withAlpha (dimmed ? 0.35f : 0.95f));
+            g.setColour (readoutFg.withAlpha (dimmed ? 0.35f : 0.95f));
             g.setFont (juce::Font (juce::FontOptions (juce::Font::getDefaultMonospacedFontName(), fontSize, juce::Font::bold)));
             g.drawText (text, box.toNearestInt(), juce::Justification::centred);
         }
@@ -155,19 +155,11 @@ namespace rack
             g.setGradientFill (juce::ColourGradient (plateTop, 0, 0, plateBot, 0, bounds.getHeight(), false));
             g.fillAll();
 
-            // brushed-metal streaks
-            juce::Random rnd (42);
-            for (int y = 0; y < getHeight(); ++y)
-            {
-                g.setColour ((rnd.nextBool() ? juce::Colours::white : juce::Colours::black).withAlpha (rnd.nextFloat() * 0.05f));
-                g.drawHorizontalLine (y, 0.0f, bounds.getWidth());
-            }
-
             // rack ears
             for (int side = 0; side < 2; ++side)
             {
                 const float x = side == 0 ? 0.0f : bounds.getWidth() - kEar;
-                g.setColour (juce::Colours::black.withAlpha (0.18f));
+                g.setColour (earColour);
                 g.fillRect (x, 0.0f, (float) kEar, bounds.getHeight());
                 g.setColour (juce::Colours::black.withAlpha (0.5f));
                 g.drawVerticalLine ((int) (side == 0 ? kEar : bounds.getWidth() - kEar), 0.0f, bounds.getHeight());
@@ -262,17 +254,43 @@ namespace rack
             }
         }
 
+        // Phillips pan-head screw: recessed hole, domed head with a bevel, cross recess, and a random turn angle
+        // (derived from the position so every screw sits differently but stays stable between repaints).
         static void drawScrew (juce::Graphics& g, juce::Point<float> c)
         {
-            g.setColour (juce::Colours::black.withAlpha (0.55f));
-            g.fillEllipse (c.x - 8, c.y - 8, 16, 16);
-            g.setGradientFill (juce::ColourGradient (juce::Colour (0xffe8e8e8), c.x - 6, c.y - 6,
-                                                     juce::Colour (0xff8a8a8a), c.x + 6, c.y + 6, false));
-            g.fillEllipse (c.x - 6, c.y - 6, 12, 12);
-            g.setColour (juce::Colour (0xff3a3a3a));
-            juce::Path slot;
-            slot.addRectangle (-5.0f, -1.0f, 10.0f, 2.0f);
-            g.fillPath (slot, juce::AffineTransform::rotation (0.5f).translated (c.x, c.y));
+            const float angle = std::fmod (c.x * 12.9898f + c.y * 78.233f, 1.5707963f);
+
+            g.setColour (juce::Colours::black.withAlpha (0.7f));      // hole in the ear
+            g.fillEllipse (c.x - 9.0f, c.y - 9.0f, 18.0f, 18.0f);
+            g.setColour (juce::Colours::white.withAlpha (0.08f));
+            g.drawEllipse (c.x - 9.0f, c.y - 9.0f, 18.0f, 18.0f, 1.0f);
+
+            g.setGradientFill (juce::ColourGradient (juce::Colour (0xfff2f2f2), c.x - 6.0f, c.y - 7.0f,
+                                                     juce::Colour (0xff6e6e72), c.x + 6.0f, c.y + 7.0f, false));
+            g.fillEllipse (c.x - 7.5f, c.y - 7.5f, 15.0f, 15.0f);     // head rim
+
+            g.setGradientFill (juce::ColourGradient (juce::Colour (0xffd0d0d4), c.x - 4.0f, c.y - 5.0f,
+                                                     juce::Colour (0xff9a9a9e), c.x + 5.0f, c.y + 6.0f, false));
+            g.fillEllipse (c.x - 6.0f, c.y - 6.0f, 12.0f, 12.0f);     // domed top
+            g.setColour (juce::Colours::black.withAlpha (0.35f));
+            g.drawEllipse (c.x - 6.0f, c.y - 6.0f, 12.0f, 12.0f, 0.8f);
+
+            // cross recess: two slots with a tapered centre, dark with a lit lower edge
+            juce::Path cross;
+            cross.addRoundedRectangle (-4.6f, -0.9f, 9.2f, 1.8f, 0.5f);
+            juce::Path both;
+            both.addPath (cross, juce::AffineTransform::rotation (angle));
+            both.addPath (cross, juce::AffineTransform::rotation (angle + 1.5707963f));
+            both.addEllipse (-1.6f, -1.6f, 3.2f, 3.2f);
+
+            const auto t = juce::AffineTransform::translation (c.x, c.y);
+            g.setColour (juce::Colours::white.withAlpha (0.45f));
+            g.fillPath (both, juce::AffineTransform::translation (0.0f, 0.7f).followedBy (t));
+            g.setColour (juce::Colour (0xff1e1e20));
+            g.fillPath (both, t);
+
+            g.setColour (juce::Colours::white.withAlpha (0.7f));      // specular highlight
+            g.fillEllipse (c.x - 4.2f, c.y - 5.0f, 3.0f, 1.8f);
         }
 
         void timerCallback() override
