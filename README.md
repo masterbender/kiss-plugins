@@ -77,6 +77,10 @@ drawn by `rack::drawLedMeter` in `common/LedMeter.h`:
   (20 dB/s for level, 60 dB/s for gain reduction). The audio thread hands the GUI the highest value since the last
   display refresh (`rack::meterMax` / `rack::meterTake`), so short peaks are never missed.
 
+## Contributing
+
+See [CONTRIBUTING.md](CONTRIBUTING.md): contributions are AGPL-3.0-or-later with a `Signed-off-by` (DCO), no CLA.
+
 ## Licence
 
 Copyright (C) 2026 masterbender. Free software under the **GNU Affero General Public License v3.0 or later**
