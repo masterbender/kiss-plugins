@@ -55,6 +55,9 @@ JUCE is fetched into `build/_deps` on the first configure, so that one needs int
 ./clean-all.sh        # delete build output, keep downloaded JUCE (add --all to remove JUCE too)
 ```
 
+On macOS `build-all.sh` builds universal binaries (arm64 + x86_64); use `OSX_ARCHS=arm64 ./build-all.sh` for a
+native-only build. Delete `build/` (or run `clean-all.sh`) when switching, since the architecture is cached.
+
 Build a single plugin with `cmake --build build --target RackDelay_Standalone` (or `_VST3`, `_AU`) and start it with
 `open "build/delay/RackDelay_artefacts/Release/Standalone/Rack Delay.app"`.
 
