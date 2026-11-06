@@ -27,9 +27,9 @@ common/               header-only code shared by all plugins (target RackCommon)
   Format.h              readout formatting (Hz, ms, dB, %)
   Dynamics.h            soft-knee gain computer and gain-reduction ballistics (compressors, dynamic EQ)
   Biquad.h              RBJ biquads (EQs, multiband crossovers, dynamic EQ detectors)
-artifacts/            (gitignored) AU plugins copied here by build-all.sh
+artifacts/            (gitignored) AU / VST3 plugins copied here by build-all.sh / build-all.ps1
 compressor/ multi_compressor/ eq/ dynamic_eq/ reverb/ delay/   per plugin: only DSP, parameters and the list of controls
-build-all.sh          build everything, copy AU plugins to artifacts/;  clean-all.sh  delete build output
+build-all.sh / .ps1 / .bat  build everything, copy AU (macOS) or VST3 (Windows) plugins to artifacts/;  clean-all.sh  delete build output
 ```
 
 A plugin editor derives from `rack::PanelEditor`, describes its controls and calls `finishSetup()`:
@@ -54,6 +54,10 @@ JUCE is fetched into `build/_deps` on the first configure, so that one needs int
 ./build-all.sh        # every plugin in every format (VST3, AU, Standalone); copies the AU plugins to artifacts/
 ./clean-all.sh        # delete build output, keep downloaded JUCE (add --all to remove JUCE too)
 ```
+
+On Windows run `build-all.bat` (or `powershell -ExecutionPolicy Bypass -File .\build-all.ps1`) from a checkout with CMake and
+Visual Studio 2022 (C++ desktop workload) installed. It builds every plugin and copies the VST3 plugins (`*.vst3`) into the
+gitignored `artifacts\` folder.
 
 On macOS `build-all.sh` builds universal binaries (arm64 + x86_64); use `OSX_ARCHS=arm64 ./build-all.sh` for a
 native-only build. Delete `build/` (or run `clean-all.sh`) when switching, since the architecture is cached.
