@@ -34,6 +34,9 @@ target_link_libraries(RackCommon INTERFACE
 
 include(cmake/RackPlugin.cmake)
 
+enable_testing()
+add_subdirectory(tests)
+
 add_subdirectory(compressor)
 add_subdirectory(multi_compressor)
 add_subdirectory(eq)

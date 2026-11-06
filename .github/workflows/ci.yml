@@ -1,0 +1,103 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Copyright (C) 2026 masterbender
+name: CI
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  build:
+    name: ${{ matrix.name }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: Linux
+            os: ubuntu-latest
+            artifact: linux
+            cmake_args: -G Ninja
+          - name: macOS (universal)
+            os: macos-latest
+            artifact: macos-universal
+            cmake_args: -G Ninja "-DCMAKE_OSX_ARCHITECTURES=arm64;x86_64"
+          - name: Windows
+            os: windows-latest
+            artifact: windows
+            cmake_args: ""
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Install Linux dependencies
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ninja-build libasound2-dev libjack-jackd2-dev \
+            libfreetype-dev libfontconfig1-dev libx11-dev libxcomposite-dev \
+            libxcursor-dev libxext-dev libxinerama-dev libxrandr-dev libxrender-dev \
+            libgl1-mesa-dev mesa-common-dev xvfb
+
+      - name: Install macOS dependencies
+        if: runner.os == 'macOS'
+        run: brew install ninja
+
+      - name: Cache JUCE download
+        uses: actions/cache@v6
+        with:
+          path: build/_deps/juce-src
+          key: juce-8.0.8-${{ runner.os }}
+
+      - name: Configure
+        run: cmake -S . -B build ${{ matrix.cmake_args }} -DCMAKE_BUILD_TYPE=Release
+
+      - name: Build
+        run: cmake --build build --config Release --parallel
+
+      - name: Test
+        run: ctest --test-dir build -C Release --output-on-failure --no-tests=ignore
+
+      - name: Validate VST3 plugins (pluginval)
+        shell: bash
+        run: |
+          case "${{ runner.os }}" in
+            Linux)   url=https://github.com/Tracktion/pluginval/releases/latest/download/pluginval_Linux.zip ;;
+            macOS)   url=https://github.com/Tracktion/pluginval/releases/latest/download/pluginval_macOS.zip ;;
+            Windows) url=https://github.com/Tracktion/pluginval/releases/latest/download/pluginval_Windows.zip ;;
+          esac
+          mkdir -p pluginval && cd pluginval
+          curl -fsSL -o pv.zip "$url"
+          unzip -q pv.zip
+          cd ..
+          case "${{ runner.os }}" in
+            Linux)   pv="$PWD/pluginval/pluginval";                                  runner="xvfb-run -a" ;;
+            macOS)   pv="$PWD/pluginval/pluginval.app/Contents/MacOS/pluginval";     runner="" ;;
+            Windows) pv="$PWD/pluginval/pluginval.exe";                              runner="" ;;
+          esac
+          status=0
+          while IFS= read -r -d '' p; do
+            echo "::group::$p"
+            $runner "$pv" --strictness-level 5 --validate-in-process --skip-gui-tests --validate "$p" || status=1
+            echo "::endgroup::"
+          done < <(find build -type d -name '*.vst3' -print0)
+          exit $status
+
+      - name: Collect plugins
+        shell: bash
+        run: |
+          mkdir -p dist
+          find build -type d \( -name '*.vst3' -o -name '*.component' \) -prune -exec cp -R {} dist/ \;
+          find build -path '*Standalone*' \( -name '*.app' -o -type f -perm -u+x -o -name '*.exe' \) \
+            -not -path '*.app/*' -not -name '*.o' -not -name '*.a' -not -name '*.so' \
+            -not -path '*/CMakeFiles/*' -print -exec cp -R {} dist/ \; || true
+          ls -la dist
+
+      - name: Upload plugins
+        uses: actions/upload-artifact@v7
+        with:
+          name: plugins-${{ matrix.artifact }}
+          path: dist
+          if-no-files-found: error
