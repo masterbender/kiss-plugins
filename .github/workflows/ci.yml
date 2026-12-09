@@ -1,5 +1,7 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 # Copyright (C) 2026 masterbender
+# Build, test and validate every plugin on Linux, macOS (universal) and Windows, and upload one archive per platform.
+# Also called by release.yml with the tag as `version`.
 name: CI
 
 on:
@@ -7,27 +9,45 @@ on:
     branches: [master]
   pull_request:
   workflow_dispatch:
+  workflow_call:
+    inputs:
+      version:
+        description: Release tag (vX.Y.Z); empty for development builds
+        type: string
+        default: ""
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   build:
     name: ${{ matrix.name }}
     runs-on: ${{ matrix.os }}
+    timeout-minutes: 90
     strategy:
       fail-fast: false
       matrix:
         include:
           - name: Linux
             os: ubuntu-latest
-            artifact: linux
+            platform: linux-x64
             cmake_args: -G Ninja
           - name: macOS (universal)
             os: macos-latest
-            artifact: macos-universal
+            platform: macos-universal
             cmake_args: -G Ninja "-DCMAKE_OSX_ARCHITECTURES=arm64;x86_64"
           - name: Windows
             os: windows-latest
-            artifact: windows
+            platform: windows-x64
             cmake_args: ""
+
+    defaults:
+      run:
+        shell: bash
 
     steps:
       - uses: actions/checkout@v7
@@ -45,59 +65,70 @@ jobs:
         if: runner.os == 'macOS'
         run: brew install ninja
 
-      - name: Cache JUCE download
+      - name: Version
+        id: version
+        env:
+          TAG: ${{ inputs.version }}
+        run: |
+          if [[ -n "$TAG" ]]; then
+            number="${TAG#v}"; number="${number%%-*}"      # v1.2.0-beta1 -> 1.2.0 (plugin hosts want x.y.z)
+            [[ "$number" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "::error::tag $TAG is not vX.Y.Z"; exit 1; }
+            echo "label=${TAG#v}" >> "$GITHUB_OUTPUT"
+            echo "cmake=-DRACK_VERSION=$number" >> "$GITHUB_OUTPUT"
+          else
+            echo "label=dev-${GITHUB_SHA::7}" >> "$GITHUB_OUTPUT"
+          fi
+          echo "juce=$(sed -n 's/^ *GIT_TAG \(.*\)$/\1/p' CMakeLists.txt)" >> "$GITHUB_OUTPUT"
+
+      # JUCE is cloned once per JUCE version and OS, then handed to FetchContent, so builds need no download.
+      - name: Cache JUCE
+        id: juce
         uses: actions/cache@v6
         with:
-          path: build/_deps/juce-src
-          key: juce-8.0.8-${{ runner.os }}
+          path: juce
+          key: juce-${{ steps.version.outputs.juce }}-${{ runner.os }}
+
+      - name: Download JUCE
+        if: steps.juce.outputs.cache-hit != 'true'
+        run: git clone --depth 1 --branch "${{ steps.version.outputs.juce }}" https://github.com/juce-framework/JUCE.git juce
 
       - name: Configure
-        run: cmake -S . -B build ${{ matrix.cmake_args }} -DCMAKE_BUILD_TYPE=Release
+        run: |
+          juce="$PWD/juce"
+          [[ "$RUNNER_OS" == Windows ]] && juce="$(pwd -W)/juce"
+          cmake -S . -B build ${{ matrix.cmake_args }} -DCMAKE_BUILD_TYPE=Release \
+            "-DFETCHCONTENT_SOURCE_DIR_JUCE=$juce" ${{ steps.version.outputs.cmake }}
 
       - name: Build
         run: cmake --build build --config Release --parallel
 
       - name: Test
-        run: ctest --test-dir build -C Release --output-on-failure --no-tests=ignore
+        run: ctest --test-dir build -C Release --output-on-failure
 
       - name: Validate VST3 plugins (pluginval)
-        shell: bash
         run: |
-          case "${{ runner.os }}" in
-            Linux)   url=https://github.com/Tracktion/pluginval/releases/latest/download/pluginval_Linux.zip ;;
-            macOS)   url=https://github.com/Tracktion/pluginval/releases/latest/download/pluginval_macOS.zip ;;
-            Windows) url=https://github.com/Tracktion/pluginval/releases/latest/download/pluginval_Windows.zip ;;
+          case "$RUNNER_OS" in
+            Linux)   zip=pluginval_Linux.zip;   pv="$PWD/pluginval/pluginval";                              run="xvfb-run -a" ;;
+            macOS)   zip=pluginval_macOS.zip;   pv="$PWD/pluginval/pluginval.app/Contents/MacOS/pluginval"; run="" ;;
+            Windows) zip=pluginval_Windows.zip; pv="$PWD/pluginval/pluginval.exe";                          run="" ;;
           esac
-          mkdir -p pluginval && cd pluginval
-          curl -fsSL -o pv.zip "$url"
-          unzip -q pv.zip
-          cd ..
-          case "${{ runner.os }}" in
-            Linux)   pv="$PWD/pluginval/pluginval";                                  runner="xvfb-run -a" ;;
-            macOS)   pv="$PWD/pluginval/pluginval.app/Contents/MacOS/pluginval";     runner="" ;;
-            Windows) pv="$PWD/pluginval/pluginval.exe";                              runner="" ;;
-          esac
+          mkdir -p pluginval
+          curl -fsSL -o pluginval/pv.zip "https://github.com/Tracktion/pluginval/releases/latest/download/$zip"
+          (cd pluginval && unzip -q pv.zip)
           status=0
-          while IFS= read -r -d '' p; do
+          for p in build/*/*_artefacts/Release/VST3/*.vst3; do
             echo "::group::$p"
-            $runner "$pv" --strictness-level 5 --validate-in-process --skip-gui-tests --validate "$p" || status=1
+            $run "$pv" --strictness-level 5 --validate-in-process --skip-gui-tests --validate "$p" || status=1
             echo "::endgroup::"
-          done < <(find build -type d -name '*.vst3' -print0)
+          done
           exit $status
 
-      - name: Collect plugins
-        shell: bash
-        run: |
-          mkdir -p dist
-          find build -type d \( -name '*.vst3' -o -name '*.component' \) -prune -exec cp -R {} dist/ \;
-          find build -path '*Standalone*' \( -name '*.app' -o -type f -perm -u+x -o -name '*.exe' \) \
-            -not -path '*.app/*' -not -name '*.o' -not -name '*.a' -not -name '*.so' \
-            -not -path '*/CMakeFiles/*' -print -exec cp -R {} dist/ \; || true
-          ls -la dist
+      - name: Package
+        run: scripts/package.sh "${{ steps.version.outputs.label }}" "${{ matrix.platform }}"
 
-      - name: Upload plugins
+      - name: Upload
         uses: actions/upload-artifact@v7
         with:
-          name: plugins-${{ matrix.artifact }}
-          path: dist
+          name: plugins-${{ matrix.platform }}
+          path: dist/kiss-plugins-*
           if-no-files-found: error
