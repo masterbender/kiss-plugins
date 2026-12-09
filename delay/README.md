@@ -1,6 +1,8 @@
 # Rack Delay
 
-A stereo delay plugin (VST3, AU, Standalone) built with JUCE, with a 90s rack-unit GUI.
+![Rack Delay](../docs/img/delay.png)
+
+A stereo delay plugin (VST3, AU, Standalone) built with JUCE.
 
 Controls: time (free or tempo-synced note values), feedback, low cut, high cut, wobble, mix, ping-pong.
 

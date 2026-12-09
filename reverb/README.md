@@ -1,6 +1,8 @@
 # Rack Reverb
 
-Stereo reverb plugin (VST3, AU, Standalone) built with JUCE 8. Same rack-unit look as the sibling `delay` and `compressor` plugins.
+![Rack Reverb](../docs/img/reverb.png)
+
+Stereo reverb plugin (VST3, AU, Standalone) built with JUCE 8.
 
 DSP: pre-delay → input diffusion (4 allpasses per side) → 8-line feedback delay network (Hadamard mixing, modulated lines, per-line damping) → width → wet low cut → mix.
 

@@ -1,5 +1,7 @@
 # Rack Compressor
 
+![Rack Compressor](../docs/img/compressor.png)
+
 Stereo compressor plugin (VST3, AU on macOS, Standalone) built with JUCE 8.0.8 and CMake.
 
 ## Build and run

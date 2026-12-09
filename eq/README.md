@@ -1,6 +1,8 @@
 # Rack EQ
 
-A 4-band fully parametric EQ plugin (VST3, AU, Standalone) built with JUCE, with a 90s rack-unit GUI.
+![Rack EQ](../docs/img/eq.png)
+
+A 4-band fully parametric EQ plugin (VST3, AU, Standalone) built with JUCE.
 
 Per band: on/off, type (bell, low/high shelf, high/low pass, notch), frequency, gain, Q. Plus output gain.
 

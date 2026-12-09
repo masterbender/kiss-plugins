@@ -18,4 +18,12 @@ function(rack_add_plugin target)
 
     target_sources(${target} PRIVATE ${ARG_SOURCES})
     target_link_libraries(${target} PRIVATE RackCommon)
+
+    # Dev tool: render the editor to a PNG (scripts/screenshots.sh). Links the plugin's shared code like a wrapper does.
+    if(RACK_BUILD_SCREENSHOTS)
+        add_executable(${target}_Screenshot ${PROJECT_SOURCE_DIR}/tools/Screenshot.cpp)
+        target_include_directories(${target}_Screenshot PRIVATE $<TARGET_PROPERTY:${target},INCLUDE_DIRECTORIES>)
+        target_compile_definitions(${target}_Screenshot PRIVATE $<TARGET_PROPERTY:${target},COMPILE_DEFINITIONS>)
+        target_link_libraries(${target}_Screenshot PRIVATE ${target})
+    endif()
 endfunction()

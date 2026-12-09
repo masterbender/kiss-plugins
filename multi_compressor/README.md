@@ -1,5 +1,7 @@
 # Rack Multiband
 
+![Rack Multiband](../docs/img/multi_compressor.png)
+
 4-band compressor plugin (VST3, AU on macOS, Standalone) built with JUCE 8.0.8 and CMake.
 
 ## Build and run

@@ -1,6 +1,8 @@
 # Rack Dynamic EQ
 
-A 4-band dynamic EQ plugin (VST3, AU, Standalone) built with JUCE, with a 90s rack-unit GUI.
+![Rack Dynamic EQ](../docs/img/dynamic_eq.png)
+
+A 4-band dynamic EQ plugin (VST3, AU, Standalone) built with JUCE.
 
 Every band is a bell or shelf whose gain follows the level in its own frequency range.
 
