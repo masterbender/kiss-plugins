@@ -24,7 +24,8 @@ namespace rack
 
     inline juce::String formatDb (float db, bool signedValue = false)
     {
-        return (signedValue && db > 0.05f ? "+" : "") + juce::String (db, 1) + " dB";
+        const float rounded = std::round (db * 10.0f) / 10.0f + 0.0f;   // + 0.0f turns -0.0 into 0.0 (no "-0.0 dB")
+        return (signedValue && rounded > 0.0f ? "+" : "") + juce::String (rounded, 1) + " dB";
     }
 
     inline juce::String formatPercent (float fraction)

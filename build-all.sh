@@ -16,7 +16,7 @@ if [[ ! -f "$build/CMakeCache.txt" ]] && command -v ninja >/dev/null; then gen=(
 arch=()
 if [[ "$(uname)" == Darwin ]]; then arch=("-DCMAKE_OSX_ARCHITECTURES=${OSX_ARCHS:-arm64;x86_64}"); fi
 
-cmake -S "$root" -B "$build" "${gen[@]}" "${arch[@]}" -DCMAKE_BUILD_TYPE=Release
+cmake -S "$root" -B "$build" ${gen[@]+"${gen[@]}"} ${arch[@]+"${arch[@]}"} -DCMAKE_BUILD_TYPE=Release
 cmake --build "$build" --config Release
 
 shopt -s nullglob
